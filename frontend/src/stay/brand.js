@@ -1,9 +1,10 @@
 // Which pitch-site lodge is active in this browser tab.
 // A lodge is chosen by the path /stay/<slug>, or by ?lodge=<slug> (used on the dashboard link),
 // and remembered for the tab so the management system shows the same lodge's data.
-import { LODGES } from './lodges'
+import { LODGES, ONLY_SLUG } from './lodges'
 
 function detect() {
+  if (ONLY_SLUG) return ONLY_SLUG
   try {
     const m = window.location.pathname.match(/^\/stay\/([a-z0-9-]+)/)
     const q = new URLSearchParams(window.location.search).get('lodge')

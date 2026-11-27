@@ -11,7 +11,7 @@ import './stay.css'
 export default function StayApp() {
   const { slug } = useParams()
   const L = LODGES[slug]
-  if (!L) return <Navigate to="/stay/sample" replace />
+  if (!L) return <Navigate to={`/stay/${Object.keys(LODGES)[0]}`} replace />
   return <Site L={L} />
 }
 
@@ -69,7 +69,7 @@ function Site({ L }) {
       <Direct L={L} />
       <Experiences L={L} y={y} onBook={() => book()} />
       <Gallery L={L} />
-      <Quotes L={L} />
+      {L.quotes?.length > 0 && <Quotes L={L} />}
       <Location L={L} />
       <Faq L={L} />
       <FinalCta L={L} onBook={() => book()} />
@@ -107,7 +107,7 @@ function DemoRibbon({ L }) {
   return (
     <div className="relative z-50 bg-st-ink text-st-paper/80 text-[12px] md:text-[13px]">
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
-        <p className="truncate"><span className="text-st-glow font-semibold">Sample website</span> by Lodgely · demo payments only{L.placeholderPhotos ? ' · placeholder photos' : ''}</p>
+        <p className="truncate"><span className="text-st-glow font-semibold">Sample website</span> by Lodgely · demo payments only{L.placeholderPhotos ? ' · placeholder photos and prices' : ''}</p>
         <Link to={`/dashboard?lodge=${L.slug}`} className="shrink-0 inline-flex items-center gap-1.5 text-st-paper hover:text-st-glow font-semibold"><LayoutDashboard className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Open the</span> booking system <ArrowUpRight className="w-3.5 h-3.5" /></Link>
       </div>
     </div>
@@ -309,7 +309,7 @@ function Story({ L, y }) {
             <span data-reveal className="block italic text-st-lake" style={{ '--d': '120ms' }}>{L.story.title[1]}</span>
           </h2>
           <p data-reveal className="mt-8 text-lg leading-relaxed text-st-ink/75 max-w-xl" style={{ '--d': '200ms' }}>{L.story.text}</p>
-          <div className="mt-12 grid grid-cols-3 gap-4 max-w-lg">
+          <div className="mt-12 grid gap-4 max-w-lg" style={{ gridTemplateColumns: `repeat(${L.stats.length}, minmax(0, 1fr))` }}>
             {L.stats.map(([n, t, dec], k) => (
               <div key={t} data-reveal style={{ '--d': `${k * 120}ms` }} className="border-t border-st-ink/15 pt-4">
                 <p className="serif text-4xl md:text-5xl text-st-lake"><Counter to={n} decimals={dec} /></p>
@@ -473,7 +473,7 @@ function RoomCard({ r, k, onBook }) {
           <h3 className="serif text-4xl md:text-5xl font-light">{r.type}</h3>
           <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm text-st-ink/65">
             <span className="flex items-center gap-1.5"><BedDouble className="w-4 h-4" />{r.beds}</span>
-            <span className="flex items-center gap-1.5"><Maximize2 className="w-4 h-4" />{r.size}</span>
+            {r.size && <span className="flex items-center gap-1.5"><Maximize2 className="w-4 h-4" />{r.size}</span>}
             <span className="flex items-center gap-1.5"><Users className="w-4 h-4" />Up to {r.capacity}</span>
           </div>
           <p className="mt-5 text-st-ink/75 leading-relaxed">{r.blurb}</p>
@@ -627,7 +627,7 @@ function Quotes({ L }) {
         <div className="flex justify-center gap-2 mt-8">
           {L.quotes.map((_, k) => <button key={k} onClick={() => setI(k)} className={`h-1.5 rounded-full transition-all duration-500 ${k === i ? 'w-10 bg-st-accent' : 'w-3 bg-st-ink/20'}`} aria-label={`Review ${k + 1}`} />)}
         </div>
-        {L.placeholderPhotos && <p className="text-xs text-st-ink/45 mt-6">Sample reviews</p>}
+        {L.placeholderPhotos && <p className="text-xs text-st-ink/45 mt-6">{L.quotesReal ? 'From Google reviews' : 'Sample reviews'}</p>}
       </div>
     </section>
   )
@@ -639,7 +639,7 @@ function Location({ L }) {
       <div className="max-w-7xl mx-auto px-5 grid lg:grid-cols-2 gap-12 items-center">
         <div>
           <p data-reveal className="text-xs tracking-[.3em] uppercase text-st-glow font-semibold mb-5">Location</p>
-          <h2 data-reveal className="serif text-5xl md:text-6xl font-light leading-[.95]">Minutes from the <span className="italic text-st-glow">airport</span>, steps from the lake</h2>
+          <h2 data-reveal className="serif text-5xl md:text-6xl font-light leading-[.95]">{(L.locHead || ['Minutes from the ', 'airport', ', steps from the lake'])[0]}<span className="italic text-st-glow">{(L.locHead || ['', 'airport'])[1]}</span>{(L.locHead || ['', '', ', steps from the lake'])[2]}</h2>
           <ul className="mt-10 divide-y divide-white/15 border-y border-white/15">
             {L.nearby.map(([p, t], k) => (
               <li key={p} data-reveal style={{ '--d': `${k * 70}ms` }} className="py-4 flex justify-between gap-4 group">
@@ -649,7 +649,7 @@ function Location({ L }) {
           </ul>
           <div className="mt-10 grid sm:grid-cols-2 gap-4 text-[15px]">
             <a href={`tel:${L.phone.replace(/\s/g, '')}`} className="flex items-center gap-3 hover:text-st-glow"><Phone className="w-4 h-4" />{L.phone}</a>
-            <a href={`mailto:${L.email}`} className="flex items-center gap-3 hover:text-st-glow"><Mail className="w-4 h-4" />{L.email}</a>
+            {L.email && <a href={`mailto:${L.email}`} className="flex items-center gap-3 hover:text-st-glow"><Mail className="w-4 h-4" />{L.email}</a>}
             <p className="flex items-center gap-3 sm:col-span-2 text-st-paper/80"><MapPin className="w-4 h-4" />{L.place}</p>
           </div>
         </div>
@@ -711,7 +711,7 @@ function Footer({ L }) {
         <p className="serif text-[18vw] md:text-[11vw] leading-none font-light text-st-ink/90 tracking-tight">{L.short}<span className="text-st-accent">.</span></p>
         <div className="mt-10 grid md:grid-cols-3 gap-8 text-sm text-st-ink/70">
           <div><p className="font-semibold text-st-ink mb-2">{L.name}</p><p>{L.place}</p></div>
-          <div className="flex flex-col gap-1.5"><a className="st-link w-fit" href={`tel:${L.phone.replace(/\s/g, '')}`}>{L.phone}</a><a className="st-link w-fit" href={`mailto:${L.email}`}>{L.email}</a><span className="flex items-center gap-4 mt-2"><Wifi className="w-4 h-4" /><Coffee className="w-4 h-4" /><Plane className="w-4 h-4" /></span></div>
+          <div className="flex flex-col gap-1.5"><a className="st-link w-fit" href={`tel:${L.phone.replace(/\s/g, '')}`}>{L.phone}</a>{L.email && <a className="st-link w-fit" href={`mailto:${L.email}`}>{L.email}</a>}<span className="flex items-center gap-4 mt-2"><Wifi className="w-4 h-4" /><Coffee className="w-4 h-4" /><Plane className="w-4 h-4" /></span></div>
           <div><p>Check-in from {L.checkIn} · Check-out by {L.checkOut}</p><Link to={`/dashboard?lodge=${L.slug}`} className="st-link w-fit mt-2 inline-flex items-center gap-1.5 text-st-ink font-semibold">Staff: open the booking system <ArrowUpRight className="w-3.5 h-3.5" /></Link></div>
         </div>
         <p className="mt-12 pt-6 border-t border-st-ink/10 text-xs text-st-ink/50 leading-relaxed">

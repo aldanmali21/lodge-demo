@@ -18,6 +18,10 @@ import Rooms from './pages/Rooms'
 import Reports from './pages/Reports'
 import SiteApp from './site/SiteApp'
 import StayApp from './stay/StayApp'
+import { ONLY_SLUG } from './stay/lodges'
+
+// A single-lodge pitch build opens straight on that lodge's website.
+if (ONLY_SLUG && typeof window !== 'undefined' && window.location.pathname === '/') window.history.replaceState(null, '', `/stay/${ONLY_SLUG}`)
 
 function RoleDefaultRedirect() {
   const { user } = useAuth()
@@ -41,7 +45,7 @@ export default function App() {
           <Route path="/site/*" element={<SiteApp />} />
 
           {/* Pitch websites for prospect lodges: one page per lodge, same in-browser data as the dashboard */}
-          <Route path="/stay" element={<Navigate to="/stay/sample" replace />} />
+          <Route path="/stay" element={<Navigate to={`/stay/${ONLY_SLUG || 'sample'}`} replace />} />
           <Route path="/stay/:slug" element={<StayApp />} />
 
           {/* Authenticated app shell */}
