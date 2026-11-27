@@ -25,7 +25,7 @@ export const LODGES = {
     // Layered hero + sunrise scroll scene, generated with kie.ai for the template (placeholders).
     layers: { plate: '/stay/papyrus/hero.webp', plateMobile: '/stay/papyrus/hero-m.webp', fore: '/stay/papyrus/papyrus.webp' },
     wake: {
-      video: '/stay/papyrus/wake.mp4', videoMobile: '/stay/papyrus/wake-m.mp4', poster: '/stay/papyrus/wake-poster.webp',
+      frames: 61, framesDesktop: '/stay/papyrus/wake-d/', framesMobile: '/stay/papyrus/wake-m/', poster: '/stay/papyrus/wake-poster.webp',
       from: '5:52', to: '6:31',
       lines: [[-1, .28, 'Before Entebbe wakes,'], [.28, .52, 'the lake turns gold.'], [.52, .74, 'Breakfast is on the terrace.']],
     },

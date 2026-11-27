@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, Navigate, Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, BedDouble, Maximize2, Users, Star, MapPin, Phone, Mail, Plus, Minus, X, ChevronLeft, ChevronRight, Wifi, Coffee, Plane, ShieldCheck, Smartphone, BadgePercent, Clock, LayoutDashboard } from 'lucide-react'
 import { LODGES } from './lodges'
@@ -64,7 +64,7 @@ function Site({ L }) {
       <Hero L={L} y={y} stay={stay} setStay={setStay} onBook={() => book()} />
       <Marquee items={L.amenities} />
       <Story L={L} y={y} />
-      {L.wake && <Wake L={L} y={y} onBook={() => book()} />}
+      {L.wake && <Wake L={L} onBook={() => book()} />}
       <Rooms L={L} onBook={book} />
       <Direct L={L} />
       <Experiences L={L} y={y} onBook={() => book()} />
@@ -333,36 +333,58 @@ function Story({ L, y }) {
 // The peak. A pinned, scroll-scrubbed walk from the bed, through the doors, onto the terrace at sunrise.
 // Signature: the sunrise dial. The visitor's scroll is the hour; the clock and the light move with it,
 // and the morning ends on the booking button.
-function Wake({ L, y, onBook }) {
+// Scroll-scrubbed sunrise: an image sequence drawn on a canvas (smooth on phones, where seeking video stutters).
+// Progress is eased every animation frame, and neighbouring frames are cross-faded so motion never steps.
+const Wake = memo(function Wake({ L, onBook }) {
   const W = L.wake
   const outer = useRef(null)
-  const vid = useRef(null)
-  const target = useRef(0)
+  const cv = useRef(null)
   const [p, setP] = useState(0)
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const mobile = typeof window !== 'undefined' && window.innerWidth < 768
   useEffect(() => {
-    const el = outer.current; if (!el) return
-    const r = el.getBoundingClientRect()
-    const span = el.offsetHeight - window.innerHeight
-    const v = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0
-    target.current = v; setP(v)
-  }, [y])
-  useEffect(() => { // ease the playhead toward the scroll position
-    if (reduced) return
-    let raf = 0
+    const mobile = window.innerWidth < 768
+    const base = mobile ? W.framesMobile : W.framesDesktop
+    const imgs = Array.from({ length: W.frames }, () => null)
+    let alive = true
+    const load = (i) => new Promise(res => { const im = new Image(); im.decoding = 'async'; im.onload = () => { if (alive) imgs[i] = im; res() }; im.onerror = res; im.src = `${base}${String(i + 1).padStart(3, '0')}.webp` })
+    // first frame, then every 8th, then fill the gaps: the scene is usable almost at once
+    const order = [0, ...Array.from({ length: W.frames }, (_, i) => i).filter(i => i && i % 8 === 0), ...Array.from({ length: W.frames }, (_, i) => i).filter(i => i % 8)]
+    ;(async () => { for (let k = 0; k < order.length; k += 6) await Promise.all(order.slice(k, k + 6).map(load)) })()
+    const nearest = (i, dir) => { for (let j = i; j >= 0 && j < W.frames; j += dir) if (imgs[j]) return imgs[j]; return null }
+    const c = cv.current, ctx = c.getContext('2d')
+    const size = () => { const d = Math.min(window.devicePixelRatio || 1, 2); c.width = Math.round(c.clientWidth * d); c.height = Math.round(c.clientHeight * d); drawn = -1 }
+    const paint = (im, s, alpha) => {
+      const z = 1 + s * .32, cw = c.width, ch = c.height
+      const k = Math.max(cw / im.width, ch / im.height) * z
+      const w = im.width * k, h = im.height * k
+      ctx.globalAlpha = alpha
+      ctx.drawImage(im, (cw - w) / 2, (ch - h) * .42, w, h)
+    }
+    let s = 0, drawn = -1, shown = -1, raf = 0
+    size(); window.addEventListener('resize', size)
     const tick = () => {
-      const v = vid.current
-      if (v && v.duration) {
-        const want = target.current * (v.duration - .05)
-        const d = want - v.currentTime
-        if (Math.abs(d) > .01) v.currentTime = v.currentTime + d * .18
+      const el = outer.current
+      if (el) {
+        const r = el.getBoundingClientRect(), span = el.offsetHeight - window.innerHeight
+        const target = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0
+        const near = r.top < window.innerHeight * 1.5 && r.bottom > -window.innerHeight * .5
+        s += (target - s) * (reduced ? 1 : .12)
+        if (Math.abs(target - s) < .0004) s = target
+        if (near && s !== drawn) {
+          const f = (reduced ? 1 : s) * (W.frames - 1), i = Math.floor(f), t = f - i
+          const a = nearest(i, -1) || nearest(i, 1), b = t > .001 ? nearest(i + 1, 1) : null
+          if (a) {
+            paint(a, s, 1); if (b && b !== a) paint(b, s, t); ctx.globalAlpha = 1
+            drawn = imgs[i] && (t <= .001 || imgs[i + 1]) ? s : -1 // keep redrawing until the exact frames have loaded
+          }
+        }
+        if (Math.abs(s - shown) > .0015 || (s === target && s !== shown)) { shown = s; setP(s) }
       }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [reduced])
+    return () => { alive = false; cancelAnimationFrame(raf); window.removeEventListener('resize', size) }
+  }, [W, reduced])
   const [h0, m0] = W.from.split(':').map(Number); const [h1, m1] = W.to.split(':').map(Number)
   const mins = Math.round((h0 * 60 + m0) + p * ((h1 * 60 + m1) - (h0 * 60 + m0)))
   const clock = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`
@@ -372,8 +394,8 @@ function Wake({ L, y, onBook }) {
   const cheapest = Math.min(...L.rooms.map(r => r.ugx))
   return (
     <section ref={outer} id="morning" className="relative bg-st-ink" style={{ height: reduced ? 'auto' : '360svh' }}>
-      <div className={`${reduced ? 'relative' : 'sticky top-0'} h-[100svh] overflow-hidden`}>
-        <video ref={vid} className="absolute inset-0 w-full h-full object-cover will-change-transform" style={{ transform: `scale(${1 + p * .32})`, transformOrigin: '50% 42%' }} src={mobile && W.videoMobile ? W.videoMobile : W.video} poster={W.poster} muted playsInline preload="auto" aria-hidden="true" />
+      <div className={`${reduced ? 'relative' : 'sticky top-0'} h-[100svh] overflow-hidden`} style={{ backgroundImage: `url(${W.poster})`, backgroundSize: 'cover', backgroundPosition: '50% 42%' }}>
+        <canvas ref={cv} className="absolute inset-0 w-full h-full" aria-hidden="true" />
         {/* light: deep blue before sunrise, warm as the hour moves */}
         <div className="absolute inset-0 pointer-events-none mix-blend-multiply" style={{ background: 'rgb(20 40 70)', opacity: .55 * (1 - p) }} />
         <div className="absolute inset-0 pointer-events-none mix-blend-soft-light" style={{ background: 'rgb(255 170 90)', opacity: .5 * p }} />
@@ -411,7 +433,7 @@ function Wake({ L, y, onBook }) {
       </div>
     </section>
   )
-}
+}, (a, b) => a.L === b.L)
 
 function Rooms({ L, onBook }) {
   const from = Math.min(...L.rooms.map(r => r.ugx))
