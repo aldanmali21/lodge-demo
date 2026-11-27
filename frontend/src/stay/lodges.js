@@ -48,6 +48,8 @@ export const LODGES = {
       { title: 'Shoebill boat trip at Mabamba', img: P + 'safari.jpg', text: 'A canoe through the papyrus to find the shoebill, one of Africa’s rarest birds.', time: 'Half day' },
       { title: 'Botanical Gardens walk', img: P + 'hero.jpg', text: 'Century-old trees, colobus monkeys and quiet paths right down to the lake shore.', time: '2 hours' },
       { title: 'Sunset on Lake Victoria', img: P + 'deck.jpg', text: 'Cold drinks, a warm breeze and the sun dropping into the largest lake in Africa.', time: 'Evenings' },
+      { title: 'Ngamba Island chimpanzees', img: P + 'gorilla.jpg', text: 'A boat across the lake to the chimpanzee sanctuary, with a feeding you watch from the platform.', time: 'Full day' },
+      { title: 'Wildlife Education Centre', img: P + 'giraffe.jpg', text: 'Rescued lions, rhinos and giraffes on the lake shore, five minutes from the house.', time: '3 hours' },
       { title: 'Airport pick-up, day or night', img: P + 'lodge.jpg', text: 'We track your flight and meet you at arrivals with your name on a board.', time: 'On request' },
     ],
     gallery: [

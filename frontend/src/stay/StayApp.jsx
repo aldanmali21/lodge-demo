@@ -66,7 +66,7 @@ function Site({ L }) {
       <Story L={L} y={y} />
       <Rooms L={L} onBook={book} />
       <Direct L={L} />
-      <Experiences L={L} />
+      <Experiences L={L} y={y} onBook={() => book()} />
       <Gallery L={L} />
       <Quotes L={L} />
       <Location L={L} />
@@ -333,13 +333,13 @@ function Direct({ L }) {
     [Plane, 'We know Entebbe', 'Airport pick-ups, early breakfasts and late arrivals are part of the job.'],
   ]
   return (
-    <section className="bg-st-ink text-st-paper py-24 md:py-32 relative overflow-hidden">
+    <section className="bg-st-lake text-st-paper py-24 md:py-32 relative overflow-hidden">
       <div className="absolute -right-40 -top-40 w-[520px] h-[520px] rounded-full bg-st-accent/20 blur-3xl" />
       <div className="relative max-w-7xl mx-auto px-5">
         <h2 data-reveal className="serif text-5xl md:text-7xl font-light max-w-3xl leading-[.95]">Why book <span className="italic text-st-glow">direct</span> with {L.short}?</h2>
         <div className="mt-16 grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-white/10 rounded-[28px] overflow-hidden">
           {items.map(([Icon, t, d], k) => (
-            <div key={t} data-reveal style={{ '--d': `${k * 110}ms` }} className="bg-st-ink p-8 group hover:bg-st-lake transition-colors duration-500">
+            <div key={t} data-reveal style={{ '--d': `${k * 110}ms` }} className="bg-st-lake p-8 group hover:bg-st-ink transition-colors duration-500">
               <Icon className="w-8 h-8 text-st-glow transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-6" />
               <h3 className="serif text-2xl mt-8">{t}</h3>
               <p className="text-st-paper/65 mt-3 leading-relaxed text-[15px]">{d}</p>
@@ -351,36 +351,66 @@ function Direct({ L }) {
   )
 }
 
-function Experiences({ L }) {
-  const ref = useRef(null)
-  const go = (d) => ref.current?.scrollBy({ left: d * ref.current.clientWidth * 0.8, behavior: 'smooth' })
+// Pinned section: scrolling down moves the day-trip cards sideways, with a giant word drifting behind.
+function Experiences({ L, y, onBook }) {
+  const outer = useRef(null)
+  const track = useRef(null)
+  const [dims, setDims] = useState({ dist: 0, vh: 800 })
+  useEffect(() => {
+    const measure = () => {
+      const last = track.current?.lastElementChild
+      const end = last ? last.offsetLeft + last.offsetWidth : 0
+      setDims({ dist: Math.max(0, end - window.innerWidth), vh: window.innerHeight })
+    }
+    measure()
+    const ro = new ResizeObserver(measure); if (track.current) ro.observe(track.current)
+    window.addEventListener('resize', measure)
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure) }
+  }, [L])
+  const top = outer.current ? outer.current.getBoundingClientRect().top : 0
+  const p = dims.dist ? Math.min(1, Math.max(0, -top / dims.dist)) : 0
+  void y // re-render on scroll
   return (
-    <section id="experiences" className="py-24 md:py-32">
-      <div className="max-w-7xl mx-auto px-5 flex items-end justify-between gap-6 mb-12">
-        <div>
-          <p data-reveal className="text-xs tracking-[.3em] uppercase text-st-accent font-semibold mb-5">Around Entebbe</p>
-          <h2 data-reveal className="serif text-5xl md:text-7xl font-light leading-[.95]">Days worth <span className="italic text-st-lake">remembering</span></h2>
+    <section id="experiences" ref={outer} className="relative bg-st-ink text-st-paper" style={{ height: dims.dist + dims.vh }}>
+      <div className="sticky top-0 h-[100svh] overflow-hidden flex flex-col justify-center">
+        <p aria-hidden="true" className="serif italic font-light whitespace-nowrap absolute top-1/2 -translate-y-1/2 left-0 text-[38vh] leading-none text-st-paper/[.05] pointer-events-none select-none"
+          style={{ transform: `translate(${-p * 45}%, -50%)` }}>Entebbe · Lake Victoria · Entebbe</p>
+        <div ref={track} className="relative flex items-center gap-5 md:gap-8 pl-5 md:pl-[max(20px,calc((100vw-80rem)/2+20px))] will-change-transform" style={{ transform: `translate3d(${-p * dims.dist}px,0,0)` }}>
+          <div className="shrink-0 w-[78vw] sm:w-[400px] md:w-[440px] pr-4">
+            <p className="text-xs tracking-[.3em] uppercase text-st-glow font-semibold mb-5">Around Entebbe</p>
+            <h2 className="serif text-5xl md:text-7xl font-light leading-[.95]">Days worth <span className="italic text-st-glow">remembering</span></h2>
+            <p className="text-st-paper/65 mt-6 leading-relaxed max-w-sm">Ask at the front desk and we will plan any of these with you. Keep scrolling to explore.</p>
+            <div className="mt-8 flex items-center gap-3 text-sm text-st-paper/70"><span className="w-10 h-10 rounded-full border border-st-paper/25 grid place-items-center"><ArrowRight className="w-4 h-4" /></span>Scroll</div>
+          </div>
+          {L.experiences.map((e, k) => {
+            const n = L.experiences.length
+            const local = p * (n + 1) - k // rough position of this card in the sweep
+            return (
+              <article key={e.title} className={`shrink-0 group w-[78vw] sm:w-[380px] md:w-[460px] ${k % 2 ? 'md:mt-24' : 'md:-mt-24'}`}>
+                <div className="relative h-[56svh] md:h-[62vh] max-h-[560px] rounded-[28px] overflow-hidden">
+                  <img src={e.img} alt={e.title} className="absolute inset-0 w-[120%] max-w-none h-full object-cover will-change-transform" style={{ transform: `translateX(${Math.max(-1, Math.min(1, local - 1)) * -8}%)` }} />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                  <span className="absolute top-5 left-5 px-3 py-1.5 rounded-full bg-white/90 text-st-ink text-xs font-semibold flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{e.time}</span>
+                  <span className="absolute top-4 right-5 serif text-5xl text-white/70">0{k + 1}</span>
+                  <div className="absolute bottom-0 p-6 md:p-7 text-white">
+                    <h3 className="serif text-3xl leading-tight">{e.title}</h3>
+                    <p className="text-white/80 mt-3 text-[15px] leading-relaxed">{e.text}</p>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+          <div className="shrink-0 w-[78vw] sm:w-[380px] md:w-[420px] text-center">
+            <p className="serif text-4xl md:text-5xl font-light leading-tight">Stay with us, <span className="italic text-st-glow">see it all.</span></p>
+            <button onClick={onBook} className="st-btn st-btn-light mt-8 px-8 py-4 rounded-full bg-st-accent text-white font-semibold inline-flex items-center gap-2">Check availability <ArrowRight className="w-4 h-4" /></button>
+          </div>
+          <div aria-hidden="true" className="shrink-0 w-[6vw]" />
         </div>
-        <div className="hidden md:flex gap-2">
-          <button onClick={() => go(-1)} className="w-12 h-12 rounded-full border border-st-ink/20 grid place-items-center hover:bg-st-ink hover:text-st-paper transition" aria-label="Back"><ChevronLeft className="w-5 h-5" /></button>
-          <button onClick={() => go(1)} className="w-12 h-12 rounded-full border border-st-ink/20 grid place-items-center hover:bg-st-ink hover:text-st-paper transition" aria-label="Next"><ChevronRight className="w-5 h-5" /></button>
+        <div className="absolute bottom-8 left-5 right-5 md:left-[max(20px,calc((100vw-80rem)/2+20px))] md:right-[max(20px,calc((100vw-80rem)/2+20px))] flex items-center gap-4 text-xs text-st-paper/60">
+          <span>0{Math.min(L.experiences.length, Math.max(1, Math.ceil(p * L.experiences.length)))}</span>
+          <span className="flex-1 h-px bg-st-paper/15 relative"><span className="absolute inset-y-0 left-0 bg-st-glow" style={{ width: `${p * 100}%` }} /></span>
+          <span>0{L.experiences.length}</span>
         </div>
-      </div>
-      <div ref={ref} className="st-hscroll flex gap-5 overflow-x-auto snap-x snap-mandatory px-5 md:px-[max(20px,calc((100vw-80rem)/2+20px))] pb-4">
-        {L.experiences.map((e, k) => (
-          <article key={e.title} data-reveal="right" style={{ '--d': `${k * 120}ms` }} className="snap-start shrink-0 w-[82vw] sm:w-[420px] group">
-            <div className="relative h-[460px] rounded-[28px] overflow-hidden">
-              <img src={e.img} alt={e.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-[1400ms] group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-              <span className="absolute top-5 left-5 px-3 py-1.5 rounded-full bg-white/90 text-xs font-semibold flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{e.time}</span>
-              <div className="absolute bottom-0 p-7 text-white">
-                <h3 className="serif text-3xl leading-tight">{e.title}</h3>
-                <p className="text-white/80 mt-3 text-[15px] leading-relaxed max-h-0 opacity-0 group-hover:max-h-40 group-hover:opacity-100 transition-all duration-700 md:block hidden">{e.text}</p>
-                <p className="text-white/80 mt-3 text-[15px] leading-relaxed md:hidden">{e.text}</p>
-              </div>
-            </div>
-          </article>
-        ))}
       </div>
     </section>
   )
