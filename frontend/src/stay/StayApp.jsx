@@ -64,6 +64,7 @@ function Site({ L }) {
       <Hero L={L} y={y} stay={stay} setStay={setStay} onBook={() => book()} />
       <Marquee items={L.amenities} />
       <Story L={L} y={y} />
+      {L.wake && <Wake L={L} y={y} onBook={() => book()} />}
       <Rooms L={L} onBook={book} />
       <Direct L={L} />
       <Experiences L={L} y={y} onBook={() => book()} />
@@ -142,7 +143,65 @@ function Nav({ L, y, onBook }) {
   )
 }
 
-function Hero({ L, y, stay, setStay, onBook }) {
+function Hero(props) {
+  return props.L.layers ? <LayeredHero {...props} /> : <SlideHero {...props} />
+}
+
+// Layered hero: lake plate, the headline, then papyrus in front. Scrolling moves each plane at its
+// own rate (papyrus rises past the headline), and the pointer shifts them a little in opposite ways.
+function LayeredHero({ L, y, stay, setStay, onBook }) {
+  const [a, b, c] = L.headline
+  const d0 = 2.1
+  const [m, setM] = useState({ x: 0, y: 0 })
+  useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return
+    let raf = 0
+    const on = (e) => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => setM({ x: e.clientX / window.innerWidth - .5, y: e.clientY / window.innerHeight - .5 })) }
+    window.addEventListener('pointermove', on, { passive: true })
+    return () => { window.removeEventListener('pointermove', on); cancelAnimationFrame(raf) }
+  }, [])
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 800
+  const t = Math.min(1, y / vh) // 0 at top, 1 after one screen
+  const narrow = typeof window !== 'undefined' && window.innerWidth < 768 // keep the booking bar clear on phones
+  return (
+    <section id="top" className="relative min-h-[100svh] overflow-hidden bg-st-ink">
+      <picture>
+        <source media="(max-width: 767px)" srcSet={L.layers.plateMobile} />
+        <img src={L.layers.plate} alt="" className="st-plate absolute inset-0 w-full h-full object-cover will-change-transform"
+          style={{ transform: `translate3d(${m.x * -14}px, ${y * .22 + m.y * -8}px, 0) scale(${1.06 + t * .05})` }} />
+      </picture>
+      <div className="absolute inset-0 bg-gradient-to-t from-st-ink/85 via-st-ink/10 to-st-ink/40" />
+      <div className="absolute inset-y-0 left-0 w-full md:w-[65%] bg-gradient-to-r from-st-ink/60 to-transparent" />
+      <div className="relative min-h-[100svh] max-w-7xl mx-auto px-5 flex flex-col justify-end pt-36 md:pt-40 pb-10 md:pb-14">
+        <div style={{ transform: `translate3d(0, ${y * .45}px, 0)`, opacity: 1 - t * 1.1 }}>
+          <p className="st-fade-up text-white/85 text-xs md:text-sm tracking-[.3em] uppercase mb-5 flex items-center gap-3" style={{ animationDelay: `${d0}s` }}><span className="w-8 h-px bg-st-glow" />{L.kicker}</p>
+          <h1 className="serif text-white text-[min(12.5vw,11svh)] md:text-[min(7.2vw,13svh)] lg:text-[min(104px,13svh)] leading-[.92] font-light [text-shadow:0_2px_30px_rgb(0_0_0/.25)]">
+            <span className="st-line"><span style={{ animationDelay: `${d0 + .1}s` }}>{a}</span></span>
+            <span className="st-line"><span className="italic text-st-glow" style={{ animationDelay: `${d0 + .22}s` }}>{b}</span></span>
+            <span className="st-line"><span style={{ animationDelay: `${d0 + .34}s` }}>{c}</span></span>
+          </h1>
+          <div className="mt-5 md:mt-8 grid lg:grid-cols-[1fr_auto] gap-6 items-end">
+            <p className="st-fade-up hidden sm:block max-w-xl text-white/85 text-base md:text-lg leading-relaxed" style={{ animationDelay: `${d0 + .5}s` }}>{L.intro}</p>
+            <div className="st-fade-up flex items-center gap-2 text-white text-sm" style={{ animationDelay: `${d0 + .6}s` }}>
+              <span className="flex text-st-glow">{[0, 1, 2, 3, 4].map(k => <Star key={k} className="w-4 h-4 fill-current" />)}</span>
+              <span><strong>{L.rating}</strong> from {L.reviews} guest reviews</span>
+            </div>
+          </div>
+        </div>
+        <div className="relative z-[4]"><QuickBook stay={stay} setStay={setStay} onBook={onBook} delay={d0 + .75} /></div>
+      </div>
+      {/* papyrus foreground: nearest plane, rises over the headline as you scroll */}
+      <div aria-hidden="true" className="absolute z-[3] bottom-0 left-1/2 -translate-x-1/2 w-[160%] md:left-auto md:translate-x-0 md:-right-[6%] md:w-[60%] lg:w-[56%] pointer-events-none">
+        <img src={L.layers.fore} alt="" className="st-fore block w-full max-w-none will-change-transform [filter:blur(1.2px)_drop-shadow(0_10px_30px_rgb(0_0_0/.35))]"
+          style={{ transform: `translate3d(${m.x * 26}px, ${(narrow ? 40 : 14) - t * 30 + m.y * 6}%, 0) scale(${1 + t * .18})`, transformOrigin: '70% 100%' }} />
+      </div>
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-40 z-[3] bg-gradient-to-t from-st-ink/70 to-transparent pointer-events-none" />
+      <SpinBadge onClick={onBook} />
+    </section>
+  )
+}
+
+function SlideHero({ L, y, stay, setStay, onBook }) {
   const [i, setI] = useState(0)
   useEffect(() => { const t = setInterval(() => setI(n => (n + 1) % L.hero.length), 6500); return () => clearInterval(t) }, [L])
   const [a, b, c] = L.headline
@@ -271,6 +330,89 @@ function Story({ L, y }) {
   )
 }
 
+// The peak. A pinned, scroll-scrubbed walk from the bed, through the doors, onto the terrace at sunrise.
+// Signature: the sunrise dial. The visitor's scroll is the hour; the clock and the light move with it,
+// and the morning ends on the booking button.
+function Wake({ L, y, onBook }) {
+  const W = L.wake
+  const outer = useRef(null)
+  const vid = useRef(null)
+  const target = useRef(0)
+  const [p, setP] = useState(0)
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const mobile = typeof window !== 'undefined' && window.innerWidth < 768
+  useEffect(() => {
+    const el = outer.current; if (!el) return
+    const r = el.getBoundingClientRect()
+    const span = el.offsetHeight - window.innerHeight
+    const v = span > 0 ? Math.min(1, Math.max(0, -r.top / span)) : 0
+    target.current = v; setP(v)
+  }, [y])
+  useEffect(() => { // ease the playhead toward the scroll position
+    if (reduced) return
+    let raf = 0
+    const tick = () => {
+      const v = vid.current
+      if (v && v.duration) {
+        const want = target.current * (v.duration - .05)
+        const d = want - v.currentTime
+        if (Math.abs(d) > .01) v.currentTime = v.currentTime + d * .18
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [reduced])
+  const [h0, m0] = W.from.split(':').map(Number); const [h1, m1] = W.to.split(':').map(Number)
+  const mins = Math.round((h0 * 60 + m0) + p * ((h1 * 60 + m1) - (h0 * 60 + m0)))
+  const clock = `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, '0')}`
+  const ang = Math.PI * (1 - p) // sun travels the arc left to right
+  const line = (from, to) => { const k = Math.min(1, Math.max(0, (p - from) / .06)) * Math.min(1, Math.max(0, (to - p) / .06)); return { opacity: k, transform: `translate3d(0, ${(1 - k) * 18}px, 0)` } }
+  const end = Math.min(1, Math.max(0, (p - .72) / .12))
+  const cheapest = Math.min(...L.rooms.map(r => r.ugx))
+  return (
+    <section ref={outer} id="morning" className="relative bg-st-ink" style={{ height: reduced ? 'auto' : '360svh' }}>
+      <div className={`${reduced ? 'relative' : 'sticky top-0'} h-[100svh] overflow-hidden`}>
+        <video ref={vid} className="absolute inset-0 w-full h-full object-cover will-change-transform" style={{ transform: `scale(${1 + p * .32})`, transformOrigin: '50% 42%' }} src={mobile && W.videoMobile ? W.videoMobile : W.video} poster={W.poster} muted playsInline preload="auto" aria-hidden="true" />
+        {/* light: deep blue before sunrise, warm as the hour moves */}
+        <div className="absolute inset-0 pointer-events-none mix-blend-multiply" style={{ background: 'rgb(20 40 70)', opacity: .55 * (1 - p) }} />
+        <div className="absolute inset-0 pointer-events-none mix-blend-soft-light" style={{ background: 'rgb(255 170 90)', opacity: .5 * p }} />
+        <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-black/45 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-[55%] bg-gradient-to-t from-black/70 to-transparent pointer-events-none" />
+
+        {/* sunrise dial */}
+        <div className="absolute top-24 md:top-28 right-5 md:right-10 text-white text-right">
+          <svg viewBox="0 0 120 66" className="w-28 md:w-36 ml-auto" aria-hidden="true">
+            <path d="M6 60 A54 54 0 0 1 114 60" fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="1" strokeDasharray="2 4" />
+            <path d="M6 60 A54 54 0 0 1 114 60" fill="none" stroke="rgb(var(--st-glow))" strokeWidth="1.5" pathLength="1" strokeDasharray="1" strokeDashoffset={1 - p} />
+            <line x1="0" y1="60" x2="120" y2="60" stroke="currentColor" strokeOpacity=".35" />
+            <circle cx={60 + 54 * Math.cos(ang)} cy={60 - 54 * Math.sin(ang)} r="5" fill="rgb(var(--st-glow))" />
+          </svg>
+          <p className="serif text-4xl md:text-5xl tabular-nums mt-1" aria-live="off">{clock}<span className="text-base md:text-lg ml-1 text-white/70">am</span></p>
+          <p className="text-[11px] tracking-[.25em] uppercase text-white/60 mt-1">{L.short}, Entebbe</p>
+        </div>
+
+        <div className="absolute left-5 md:left-[max(20px,calc((100vw-80rem)/2+20px))] bottom-44 md:bottom-20 max-w-[78vw] md:max-w-2xl text-white">
+          <h2 className="sr-only">A morning at {L.name}</h2>
+          {W.lines.map(([from, to, text], k) => (
+            <p key={k} className={`serif font-light leading-[1.02] ${k === 0 ? '' : 'absolute bottom-0 left-0'} text-[min(11vw,9svh)] md:text-7xl`} style={reduced ? { opacity: 0 } : line(from, to)}>{text}</p>
+          ))}
+        </div>
+
+        <div className="absolute inset-x-0 bottom-0 px-5 pb-40 md:pb-12 flex justify-center pointer-events-none" style={reduced ? {} : { opacity: end, transform: `translate3d(0, ${(1 - end) * 30}px, 0)` }}>
+          <div className="pointer-events-auto max-w-3xl w-full rounded-[28px] bg-st-paper text-st-ink p-6 md:p-8 shadow-2xl grid md:grid-cols-[1fr_auto] gap-5 items-center">
+            <div>
+              <p className="serif text-3xl md:text-5xl font-light leading-tight">This could be <span className="italic text-st-lake">your morning.</span></p>
+              <p className="text-st-ink/65 mt-2 text-[15px]">Rooms from <strong className="text-st-ink">{ugx(cheapest)}</strong> a night, breakfast included. Hold yours with a 30% Mobile Money deposit.</p>
+            </div>
+            <button onClick={onBook} className="st-btn px-7 py-4 rounded-full bg-st-accent text-white font-semibold flex items-center justify-center gap-2 whitespace-nowrap">Reserve this view <ArrowRight className="w-4 h-4" /></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
 function Rooms({ L, onBook }) {
   const from = Math.min(...L.rooms.map(r => r.ugx))
   return (
@@ -298,7 +440,6 @@ function RoomCard({ r, k, onBook }) {
       <div data-reveal className="bg-st-paper rounded-[32px] overflow-hidden shadow-[0_30px_60px_-30px_rgb(0_0_0/.35)] grid md:grid-cols-[1.25fr_1fr] min-h-[440px]">
         <div className="relative overflow-hidden group h-64 md:h-auto">
           {r.photos.map((src, j) => <img key={src} src={src} alt={r.type} className={`absolute inset-0 w-full h-full object-cover transition-all duration-[1200ms] ${j === p ? 'opacity-100 scale-100' : 'opacity-0 scale-110'} group-hover:scale-105`} />)}
-          <span className="absolute top-5 left-5 px-3 py-1 rounded-full bg-st-paper/90 text-xs font-semibold">0{k + 1}</span>
           {r.photos.length > 1 && (
             <div className="absolute bottom-5 left-5 flex gap-2">
               <button onClick={() => setP((p + r.photos.length - 1) % r.photos.length)} className="w-10 h-10 rounded-full bg-white/85 grid place-items-center hover:bg-white" aria-label="Previous photo"><ChevronLeft className="w-4 h-4" /></button>
@@ -379,8 +520,7 @@ function Experiences({ L, y, onBook }) {
           <div className="shrink-0 w-[78vw] sm:w-[400px] md:w-[440px] pr-4">
             <p className="text-xs tracking-[.3em] uppercase text-st-glow font-semibold mb-5">Around Entebbe</p>
             <h2 className="serif text-5xl md:text-7xl font-light leading-[.95]">Days worth <span className="italic text-st-glow">remembering</span></h2>
-            <p className="text-st-paper/65 mt-6 leading-relaxed max-w-sm">Ask at the front desk and we will plan any of these with you. Keep scrolling to explore.</p>
-            <div className="mt-8 flex items-center gap-3 text-sm text-st-paper/70"><span className="w-10 h-10 rounded-full border border-st-paper/25 grid place-items-center"><ArrowRight className="w-4 h-4" /></span>Scroll</div>
+            <p className="text-st-paper/65 mt-6 leading-relaxed max-w-sm">Ask at the front desk and we will plan any of these with you. Ask us to arrange transport.</p>
           </div>
           {L.experiences.map((e, k) => {
             const n = L.experiences.length
@@ -391,7 +531,6 @@ function Experiences({ L, y, onBook }) {
                   <img src={e.img} alt={e.title} className="absolute inset-0 w-[120%] max-w-none h-full object-cover will-change-transform" style={{ transform: `translateX(${Math.max(-1, Math.min(1, local - 1)) * -8}%)` }} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                   <span className="absolute top-5 left-5 px-3 py-1.5 rounded-full bg-white/90 text-st-ink text-xs font-semibold flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />{e.time}</span>
-                  <span className="absolute top-4 right-5 serif text-5xl text-white/70">0{k + 1}</span>
                   <div className="absolute bottom-0 p-6 md:p-7 text-white">
                     <h3 className="serif text-3xl leading-tight">{e.title}</h3>
                     <p className="text-white/80 mt-3 text-[15px] leading-relaxed">{e.text}</p>
@@ -407,9 +546,7 @@ function Experiences({ L, y, onBook }) {
           <div aria-hidden="true" className="shrink-0 w-[6vw]" />
         </div>
         <div className="absolute bottom-8 left-5 right-5 md:left-[max(20px,calc((100vw-80rem)/2+20px))] md:right-[max(20px,calc((100vw-80rem)/2+20px))] flex items-center gap-4 text-xs text-st-paper/60">
-          <span>0{Math.min(L.experiences.length, Math.max(1, Math.ceil(p * L.experiences.length)))}</span>
           <span className="flex-1 h-px bg-st-paper/15 relative"><span className="absolute inset-y-0 left-0 bg-st-glow" style={{ width: `${p * 100}%` }} /></span>
-          <span>0{L.experiences.length}</span>
         </div>
       </div>
     </section>

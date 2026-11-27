@@ -209,7 +209,7 @@ export default function BookingDrawer({ L, open, preset, stay, setStay, onClose 
           <div className="border-t border-st-ink/10 px-6 py-4 bg-white/60">
             {room && nights > 0 && (
               <div className="flex items-center justify-between text-sm mb-3">
-                <span className="text-st-ink/65 flex items-center gap-1.5"><CalendarDays className="w-4 h-4" />{fmtDate(stay.from)} – {fmtDate(stay.to)} · {room.type}</span>
+                <span className="text-st-ink/65 flex items-center gap-1.5"><CalendarDays className="w-4 h-4" />{fmtDate(stay.from)} to {fmtDate(stay.to)} · {room.type}</span>
                 <span className="font-semibold">{ugx(total)}</span>
               </div>
             )}

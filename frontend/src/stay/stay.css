@@ -96,5 +96,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .stay *, .st-intro { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .st-intro { display: none; }
   [data-reveal], .st-mask > img { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }

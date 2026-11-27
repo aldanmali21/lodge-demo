@@ -22,6 +22,13 @@ export const LODGES = {
     checkOut: '11:00 am',
     palette: { ink: '16 33 38', paper: '247 242 233', sand: '233 223 204', lake: '18 78 89', accent: '217 119 79', glow: '242 196 120' },
     hero: [P + 'deck.jpg', P + 'lodge.jpg', P + 'honeymoon.jpg'],
+    // Layered hero + sunrise scroll scene, generated with kie.ai for the template (placeholders).
+    layers: { plate: '/stay/papyrus/hero.webp', plateMobile: '/stay/papyrus/hero-m.webp', fore: '/stay/papyrus/papyrus.webp' },
+    wake: {
+      video: '/stay/papyrus/wake.mp4', videoMobile: '/stay/papyrus/wake-m.mp4', poster: '/stay/papyrus/wake-poster.webp',
+      from: '5:52', to: '6:31',
+      lines: [[-1, .28, 'Before Entebbe wakes,'], [.28, .52, 'the lake turns gold.'], [.52, .74, 'Breakfast is on the terrace.']],
+    },
     story: {
       title: ['Small on purpose,', 'generous by nature.'],
       text: 'We keep only ten rooms so we can remember your name, your coffee and your flight time. Most guests arrive tired from a long journey; they leave rested, well fed and already planning to come back.',
