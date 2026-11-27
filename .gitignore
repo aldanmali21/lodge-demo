@@ -29,3 +29,7 @@ npm-debug.log*
 # Graphify analysis output (generated, not source)
 graphify-out/
 backend/graphify-out/
+
+# scroll-craft build output (large media)
+builds/
+lab/
