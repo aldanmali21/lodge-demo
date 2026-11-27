@@ -3,8 +3,12 @@
 // State lives in memory and is mirrored to sessionStorage (resets in a new tab).
 import { extraGuestUsd } from '../site/catalog'
 import { buildSeed, POS_MENU, DEMO_USER_ID } from './seed'
+import { STAY_SLUG } from '../stay/brand'
 
-const STORAGE_KEY = 'tl_demo_db_v1'
+// Pitch websites keep their own data per lodge in localStorage, so a booking made on the
+// website is still there when the dashboard link is opened later in another tab.
+const STORAGE_KEY = STAY_SLUG ? `stay_demo_db_v1:${STAY_SLUG}` : 'tl_demo_db_v1'
+const store = () => (STAY_SLUG ? localStorage : sessionStorage)
 const TAX_TOURISM = 0.05
 const TAX_VAT = 0.18
 
@@ -12,16 +16,16 @@ let db = load()
 
 function load() {
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY)
+    const raw = store().getItem(STORAGE_KEY)
     if (raw) return JSON.parse(raw)
   } catch { /* ignore */ }
   return buildSeed()
 }
 function save() {
-  try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify(db)) } catch { /* ignore */ }
+  try { store().setItem(STORAGE_KEY, JSON.stringify(db)) } catch { /* ignore */ }
 }
 export function resetDemo() {
-  try { sessionStorage.removeItem(STORAGE_KEY) } catch { /* ignore */ }
+  try { store().removeItem(STORAGE_KEY) } catch { /* ignore */ }
   db = buildSeed()
 }
 

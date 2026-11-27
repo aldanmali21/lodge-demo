@@ -17,6 +17,7 @@ import Users from './pages/Users'
 import Rooms from './pages/Rooms'
 import Reports from './pages/Reports'
 import SiteApp from './site/SiteApp'
+import StayApp from './stay/StayApp'
 
 function RoleDefaultRedirect() {
   const { user } = useAuth()
@@ -38,6 +39,10 @@ export default function App() {
 
           {/* Public guest website for the demo lodge (shares the same in-browser data) */}
           <Route path="/site/*" element={<SiteApp />} />
+
+          {/* Pitch websites for prospect lodges: one page per lodge, same in-browser data as the dashboard */}
+          <Route path="/stay" element={<Navigate to="/stay/sample" replace />} />
+          <Route path="/stay/:slug" element={<StayApp />} />
 
           {/* Authenticated app shell */}
           <Route path="/" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

@@ -9,6 +9,8 @@ export function dayAt(offset, hour = 12, minute = 0) {
   return d.toISOString()
 }
 
+import { STAY } from '../stay/brand'
+
 export const DEMO_USER_ID = 1
 
 export function buildSeed() {
@@ -54,6 +56,14 @@ export function buildSeed() {
       rooms.forEach((r) => { const [t, ugx] = mix[r.id]; r.type = t; r.capacity = t === 'Family Room' ? 4 : 2; r.defaultRate = ugx / 3700 })
     }
   } catch { /* keep the default rooms */ }
+  // Pitch website (/stay/<slug>): use that lodge's own room types, counts and UGX prices.
+  // Website prices include the 5% tourism levy and 18% VAT, so the stored rate is the price before tax.
+  if (STAY) {
+    const list = []
+    STAY.rooms.forEach(rt => { for (let i = 0; i < rt.count; i++) list.push(rt) })
+    while (list.length < rooms.length) list.push(STAY.rooms[0])
+    rooms.forEach((r, i) => { const rt = list[i]; r.type = rt.type; r.capacity = rt.capacity; r.defaultRate = rt.ugx / 1.23 / 3700 })
+  }
 
   // [id, guest, contact, status, checkinOffset, checkoutOffset, roomIds]
   const resDefs = [

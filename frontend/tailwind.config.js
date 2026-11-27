@@ -6,6 +6,8 @@ export default {
       fontFamily: {
         display: ['"Playfair Display"', 'Georgia', 'serif'],
         sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        fraunces: ['Fraunces', 'Georgia', 'serif'],
+        manrope: ['Manrope', 'system-ui', 'sans-serif'],
       },
       colors: {
         forest: {
@@ -28,6 +30,15 @@ export default {
           'dark': 'rgb(var(--c-gold-dark) / <alpha-value>)',
         },
         cream: 'rgb(var(--c-cream) / <alpha-value>)',
+        // Pitch-website template colours, set per lodge from lodges.js
+        st: {
+          ink: 'rgb(var(--st-ink) / <alpha-value>)',
+          paper: 'rgb(var(--st-paper) / <alpha-value>)',
+          sand: 'rgb(var(--st-sand) / <alpha-value>)',
+          lake: 'rgb(var(--st-lake) / <alpha-value>)',
+          accent: 'rgb(var(--st-accent) / <alpha-value>)',
+          glow: 'rgb(var(--st-glow) / <alpha-value>)',
+        },
       },
       keyframes: {
         fadeIn: { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'none' } },

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
+import { Outlet, NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, Calendar, FileText, Compass,
   UtensilsCrossed, Bed, Building2, Settings,
@@ -11,6 +11,7 @@ import NewBookingModal from '../components/NewBookingModal'
 import NotificationsDrawer from '../components/NotificationsDrawer'
 import OfflineBanner from '../components/OfflineBanner'
 import api from '../lib/api'
+import { STAY } from '../stay/brand'
 
 const NAV = [
   { to: '/dashboard',    label: 'Dashboard',     icon: LayoutDashboard, roles: ['admin','frontdesk','viewer'] },
@@ -94,8 +95,8 @@ export default function AppLayout() {
             <Mountain className="w-5 h-5" style={{ color: '#c8a96e' }} />
             <Mountain className="w-3.5 h-3.5 -ml-1" style={{ color: '#c8a96e' }} />
           </div>
-          <h1 className="font-display text-2xl font-bold text-white leading-tight">Lodge Demo</h1>
-          <p className="text-xs tracking-wider uppercase" style={{ color: '#9db87a' }}>Management Demo</p>
+          <h1 className="font-display text-2xl font-bold text-white leading-tight">{STAY ? STAY.name : 'Lodge Demo'}</h1>
+          <p className="text-xs tracking-wider uppercase" style={{ color: '#9db87a' }}>{STAY ? 'Powered by Lodgely' : 'Management Demo'}</p>
         </div>
 
         {/* Navigation */}
@@ -167,7 +168,8 @@ export default function AppLayout() {
               />
             </button>
 
-            <span className="hidden sm:block text-sm font-medium" style={{ color: '#1c2b1e' }}>Lodge Demo</span>
+            <span className="hidden sm:block text-sm font-medium" style={{ color: '#1c2b1e' }}>{STAY ? STAY.name : 'Lodge Demo'}</span>
+            {STAY && <Link to={`/stay/${STAY.slug}`} className="text-xs sm:text-sm font-semibold px-3 py-1.5 rounded-full" style={{ background: '#c8a96e33', color: '#1b3520' }}>← Website</Link>}
           </div>
 
           <div className="flex items-center gap-2 lg:gap-3">
