@@ -47,6 +47,9 @@ export default function App() {
           {/* Pitch websites for prospect lodges: one page per lodge, same in-browser data as the dashboard */}
           <Route path="/stay" element={<Navigate to={`/stay/${ONLY_SLUG || 'sample'}`} replace />} />
           <Route path="/stay/:slug" element={<StayApp />} />
+          <Route path="/stay/:slug/contact" element={<StayApp page="contact" />} />
+          <Route path="/stay/:slug/rooms" element={<StayApp page="rooms" />} />
+          <Route path="/stay/:slug/rooms/:room" element={<StayApp page="rooms" />} />
 
           {/* Authenticated app shell */}
           <Route path="/" element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>

@@ -1,5 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { useParams, Navigate, Link } from 'react-router-dom'
+import { useParams, Navigate, Link, useLocation } from 'react-router-dom'
+import Contact from './Contact'
+import { RoomsIndex, RoomDetail, roomSlug } from './RoomsPages'
 import { ArrowRight, ArrowUpRight, BedDouble, Maximize2, Users, Star, MapPin, Phone, Mail, Plus, Minus, X, ChevronLeft, ChevronRight, Wifi, Coffee, Plane, ShieldCheck, Smartphone, BadgePercent, Clock, LayoutDashboard } from 'lucide-react'
 import { LODGES } from './lodges'
 import BookingDrawer from './BookingDrawer'
@@ -8,11 +10,11 @@ import './stay.css'
 
 // Public pitch website template. One page, every section driven by the lodge's entry in lodges.js.
 // Bookings go to the same in-browser lodge system as the demo dashboard (/dashboard?lodge=<slug>).
-export default function StayApp() {
-  const { slug } = useParams()
+export default function StayApp({ page }) {
+  const { slug, room } = useParams()
   const L = LODGES[slug]
   if (!L) return <Navigate to={`/stay/${Object.keys(LODGES)[0]}`} replace />
-  return <Site L={L} />
+  return <Site key={(page || 'home') + (room || '')} L={L} page={page} room={room} />
 }
 
 function useReveal(dep) {
@@ -35,15 +37,27 @@ function useScrollY() {
   return y
 }
 
-function Site({ L }) {
-  const [intro, setIntro] = useState(true)
+let introShown = false // the opening curtain plays once per visit, not on every page change
+
+function Site({ L, page, room }) {
+  const contact = !!page // any sub-page (contact, rooms) starts at the top with no intro
+  const { hash } = useLocation()
+  const [intro, setIntro] = useState(!contact && !introShown)
+  introShown = true
   const [drawer, setDrawer] = useState(null) // null | { roomType? }
   const [stay, setStay] = useState(() => ({ from: toInputDate(addDays(new Date(), 1)), to: toInputDate(addDays(new Date(), 3)), guests: 2 }))
   const y = useScrollY()
-  useReveal(L.slug)
+  useReveal(L.slug + (page || '') + (room || ''))
+  useEffect(() => {
+    if (contact) { window.scrollTo(0, 0); return }
+    if (!hash) return
+    const t = setTimeout(() => document.querySelector(hash)?.scrollIntoView({ behavior: 'smooth' }), 400)
+    return () => clearTimeout(t)
+  }, [contact, hash])
 
   useEffect(() => {
-    document.title = `${L.name} · ${L.kicker.split('·').pop().trim()}`
+    const rm = room && L.rooms.find(x => roomSlug(x) === room)
+    document.title = page === 'contact' ? `Contact us · ${L.name}` : page === 'rooms' ? `${rm ? rm.type : 'Rooms'} · ${L.name}` : `${L.name} · ${L.kicker.split('·').pop().trim()}`
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex, nofollow'; document.head.appendChild(m)
     const t = setTimeout(() => setIntro(false), 2600)
     return () => { m.remove(); clearTimeout(t) }
@@ -60,7 +74,8 @@ function Site({ L }) {
       {intro && <Intro L={L} />}
       <div className="fixed top-0 left-0 right-0 h-[3px] z-[60] bg-st-accent st-progress" style={{ transform: `scaleX(${Math.min(1, y / Math.max(1, docH))})` }} />
       <DemoRibbon L={L} />
-      <Nav L={L} y={y} onBook={() => book()} />
+      <Nav L={L} y={y} solidAlways={page === 'contact' || !!room} onBook={() => book()} page={page || 'home'} />
+      {page === 'contact' ? <Contact L={L} onBook={() => book()} /> : page === 'rooms' ? (room ? <RoomDetail L={L} room={room} onBook={book} /> : <RoomsIndex L={L} onBook={book} />) : <>
       <Hero L={L} y={y} stay={stay} setStay={setStay} onBook={() => book()} />
       <Marquee items={L.amenities} />
       <Story L={L} y={y} />
@@ -73,6 +88,7 @@ function Site({ L }) {
       <Location L={L} />
       <Faq L={L} />
       <FinalCta L={L} onBook={() => book()} />
+      </>}
       <Footer L={L} />
 
       <a href={`https://wa.me/${L.whatsapp}?text=${encodeURIComponent(`Hello ${L.name}, I would like to ask about a room.`)}`} target="_blank" rel="noreferrer"
@@ -114,28 +130,31 @@ function DemoRibbon({ L }) {
   )
 }
 
-function Nav({ L, y, onBook }) {
-  const solid = y > 60
+function Nav({ L, y, onBook, page = 'home', solidAlways = false }) {
+  const home = page === 'home'
+  const scrolled = y > 60
+  const solid = scrolled || solidAlways
   const [open, setOpen] = useState(false)
-  const links = [['Rooms', '#rooms'], ['Experiences', '#experiences'], ['Gallery', '#gallery'], ['Location', '#location']]
+  const base = `/stay/${L.slug}`
+  const links = [['Home', base, 'home'], ['Rooms', base + '/rooms', 'rooms'], ['Experiences', home ? '#experiences' : base + '#experiences'], ['Gallery', home ? '#gallery' : base + '#gallery'], ['Contact', base + '/contact', 'contact']]
   return (
-    <header className={`fixed left-0 right-0 z-40 transition-all duration-500 ${solid ? 'top-0 bg-st-paper/85 backdrop-blur-md shadow-[0_1px_0_rgb(0_0_0/.06)]' : 'top-[34px] md:top-[37px]'}`}>
+    <header className={`fixed left-0 right-0 z-40 transition-all duration-500 ${scrolled ? 'top-0' : 'top-[34px] md:top-[37px]'} ${solid ? 'bg-st-paper/85 backdrop-blur-md shadow-[0_1px_0_rgb(0_0_0/.06)]' : ''}`}>
       <div className={`max-w-7xl mx-auto px-5 flex items-center justify-between transition-all duration-500 ${solid ? 'h-16' : 'h-20'}`}>
-        <a href="#top" className={`flex items-center gap-3 ${solid ? 'text-st-ink' : 'text-white'}`}>
+        <a href={home ? '#top' : base} className={`flex items-center gap-3 ${solid ? 'text-st-ink' : 'text-white'}`}>
           <span className={`w-10 h-10 rounded-full grid place-items-center serif text-xl border ${solid ? 'border-st-ink/20' : 'border-white/40'}`}>{L.monogram}</span>
           <span className="serif text-xl md:text-2xl leading-none">{L.name}</span>
         </a>
         <nav className={`hidden md:flex items-center gap-8 text-sm font-medium ${solid ? 'text-st-ink/80' : 'text-white/90'}`}>
-          {links.map(([t, h]) => <a key={h} href={h} className="st-link">{t}</a>)}
+          {links.map(([t, h, id]) => h.startsWith('/') ? <Link key={t} to={h} onClick={() => id === 'home' && home && window.scrollTo({ top: 0, behavior: 'smooth' })} className={`st-link ${id === page ? 'font-bold' : ''}`} aria-current={id === page ? 'page' : undefined}>{t}</Link> : <a key={t} href={h} className="st-link">{t}</a>)}
           <button onClick={onBook} className="st-btn st-btn-light px-6 py-2.5 rounded-full bg-st-accent text-white font-semibold">Book direct</button>
         </nav>
         <button onClick={() => setOpen(!open)} className={`md:hidden w-11 h-11 rounded-full grid place-items-center ${solid ? 'text-st-ink' : 'text-white'}`} aria-label="Menu">
           <span className="relative w-6 h-3"><i className={`absolute left-0 right-0 h-0.5 bg-current transition ${open ? 'top-1.5 rotate-45' : 'top-0'}`} /><i className={`absolute left-0 right-0 h-0.5 bg-current transition ${open ? 'top-1.5 -rotate-45' : 'top-3'}`} /></span>
         </button>
       </div>
-      <div className={`md:hidden overflow-hidden transition-all duration-500 bg-st-ink ${open ? 'max-h-96' : 'max-h-0'}`}>
+      <div className={`md:hidden overflow-hidden transition-all duration-500 bg-st-ink ${open ? 'max-h-[34rem]' : 'max-h-0'}`}>
         <div className="px-6 py-6 flex flex-col gap-4">
-          {links.map(([t, h]) => <a key={h} href={h} onClick={() => setOpen(false)} className="serif text-3xl text-st-paper">{t}</a>)}
+          {links.map(([t, h]) => h.startsWith('/') ? <Link key={t} to={h} onClick={() => setOpen(false)} className="serif text-3xl text-st-paper">{t}</Link> : <a key={t} href={h} onClick={() => setOpen(false)} className="serif text-3xl text-st-paper">{t}</a>)}
           <button onClick={() => { setOpen(false); onBook() }} className="mt-2 py-3 rounded-full bg-st-accent text-white font-semibold">Book direct</button>
         </div>
       </div>
@@ -445,17 +464,17 @@ function Rooms({ L, onBook }) {
             <p data-reveal className="text-xs tracking-[.3em] uppercase text-st-accent font-semibold mb-5">Rooms & suites</p>
             <h2 data-reveal className="serif text-5xl md:text-7xl font-light leading-[.95]">Choose your <span className="italic text-st-lake">room</span></h2>
           </div>
-          <p data-reveal className="text-st-ink/70 max-w-sm">From <strong className="text-st-ink">{ugx(from)}</strong> a night, breakfast and taxes included. Book here and pay a deposit by Mobile Money.</p>
+          <p data-reveal className="text-st-ink/70 max-w-sm">From <strong className="text-st-ink">{ugx(from)}</strong> a night, {L.amenities.some(a => /breakfast/i.test(a)) ? 'breakfast and taxes included' : 'taxes included'}. Book here and pay a deposit by Mobile Money.</p>
         </div>
         <div className="space-y-8">
-          {L.rooms.map((r, k) => <RoomCard key={r.type} r={r} k={k} onBook={onBook} />)}
+          {L.rooms.map((r, k) => <RoomCard key={r.type} r={r} k={k} onBook={onBook} to={`/stay/${L.slug}/rooms/${roomSlug(r)}`} />)}
         </div>
       </div>
     </section>
   )
 }
 
-function RoomCard({ r, k, onBook }) {
+function RoomCard({ r, k, onBook, to }) {
   const [p, setP] = useState(0)
   return (
     <article className="st-stack" style={{ '--i': k }}>
@@ -480,7 +499,7 @@ function RoomCard({ r, k, onBook }) {
           <div className="flex flex-wrap gap-2 mt-5">{r.perks.map(x => <span key={x} className="px-3 py-1.5 rounded-full bg-st-sand text-xs font-medium">{x}</span>)}</div>
           <div className="mt-auto pt-8 flex items-end justify-between gap-4">
             <div><p className="text-xs text-st-ink/55">per night from</p><p className="serif text-3xl text-st-lake">{ugx(r.ugx)}</p></div>
-            <button onClick={() => onBook(r.type)} className="st-btn px-6 py-3.5 rounded-full bg-st-accent text-white font-semibold flex items-center gap-2">Reserve <ArrowRight className="w-4 h-4" /></button>
+            <div className="flex gap-2"><Link to={to} className="px-5 py-3.5 rounded-full border border-st-ink/20 font-semibold hover:bg-st-ink hover:text-st-paper transition">Details</Link><button onClick={() => onBook(r.type)} className="st-btn px-6 py-3.5 rounded-full bg-st-accent text-white font-semibold flex items-center gap-2">Reserve <ArrowRight className="w-4 h-4" /></button></div>
           </div>
         </div>
       </div>
@@ -710,7 +729,7 @@ function Footer({ L }) {
       <div className="max-w-7xl mx-auto px-5">
         <p className="serif text-[18vw] md:text-[11vw] leading-none font-light text-st-ink/90 tracking-tight">{L.short}<span className="text-st-accent">.</span></p>
         <div className="mt-10 grid md:grid-cols-3 gap-8 text-sm text-st-ink/70">
-          <div><p className="font-semibold text-st-ink mb-2">{L.name}</p><p>{L.place}</p></div>
+          <div><p className="font-semibold text-st-ink mb-2">{L.name}</p><p>{L.place}</p><Link to={`/stay/${L.slug}/contact`} className="st-link w-fit mt-2 inline-flex items-center gap-1.5 text-st-ink font-semibold">Contact us <ArrowUpRight className="w-3.5 h-3.5" /></Link></div>
           <div className="flex flex-col gap-1.5"><a className="st-link w-fit" href={`tel:${L.phone.replace(/\s/g, '')}`}>{L.phone}</a>{L.email && <a className="st-link w-fit" href={`mailto:${L.email}`}>{L.email}</a>}<span className="flex items-center gap-4 mt-2"><Wifi className="w-4 h-4" /><Coffee className="w-4 h-4" /><Plane className="w-4 h-4" /></span></div>
           <div><p>Check-in from {L.checkIn} · Check-out by {L.checkOut}</p><Link to={`/dashboard?lodge=${L.slug}`} className="st-link w-fit mt-2 inline-flex items-center gap-1.5 text-st-ink font-semibold">Staff: open the booking system <ArrowUpRight className="w-3.5 h-3.5" /></Link></div>
         </div>

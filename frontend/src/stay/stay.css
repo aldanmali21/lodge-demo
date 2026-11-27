@@ -99,3 +99,4 @@
   .st-intro { display: none; }
   [data-reveal], .st-mask > img { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }
+.st-kenburns { animation: st-kenburns 9s ease-out forwards; }
