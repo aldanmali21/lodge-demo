@@ -148,15 +148,15 @@ function Hero({ L, y, stay, setStay, onBook }) {
   const [a, b, c] = L.headline
   const d0 = 2.1 // after the intro curtain
   return (
-    <section id="top" className="relative h-[100svh] min-h-[640px] overflow-hidden bg-st-ink">
+    <section id="top" className="relative min-h-[100svh] overflow-hidden bg-st-ink">
       <div className="absolute inset-0" style={{ transform: `translateY(${y * 0.35}px)` }}>
         {L.hero.map((src, k) => <div key={src} className={`st-hero-img ${k === i ? 'on' : ''}`} style={{ backgroundImage: `url(${src})` }} />)}
       </div>
       <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/15 to-black/80" />
       <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/20 to-transparent" />
-      <div className="relative h-full max-w-7xl mx-auto px-5 flex flex-col justify-end pb-10 md:pb-14">
+      <div className="relative min-h-[100svh] max-w-7xl mx-auto px-5 flex flex-col justify-end pt-36 md:pt-40 pb-10 md:pb-14">
         <p className="st-fade-up text-white/85 text-xs md:text-sm tracking-[.3em] uppercase mb-5 flex items-center gap-3" style={{ animationDelay: `${d0}s` }}><span className="w-8 h-px bg-st-glow" />{L.kicker}</p>
-        <h1 className="serif text-white text-[12.5vw] md:text-[7.2vw] lg:text-[104px] leading-[.92] font-light">
+        <h1 className="serif text-white text-[min(12.5vw,11svh)] md:text-[min(7.2vw,13svh)] lg:text-[min(104px,13svh)] leading-[.92] font-light">
           <span className="st-line"><span style={{ animationDelay: `${d0 + .1}s` }}>{a}</span></span>
           <span className="st-line"><span className="italic text-st-glow" style={{ animationDelay: `${d0 + .22}s` }}>{b}</span></span>
           <span className="st-line"><span style={{ animationDelay: `${d0 + .34}s` }}>{c}</span></span>
@@ -179,7 +179,7 @@ function Hero({ L, y, stay, setStay, onBook }) {
 }
 
 function QuickBook({ stay, setStay, onBook, delay }) {
-  const f = 'bg-transparent text-white outline-none w-full text-[15px] [color-scheme:dark]'
+  const f = 'bg-transparent text-white outline-none w-full min-w-0 text-[13px] sm:text-[15px] [color-scheme:dark]'
   return (
     <div className="st-fade-up mt-6 md:mt-8 rounded-[28px] bg-white/10 backdrop-blur-xl border border-white/20 p-2 md:p-2.5 grid grid-cols-2 md:grid-cols-[1fr_1fr_.8fr_auto] gap-1.5 md:gap-0 md:divide-x divide-white/15" style={{ animationDelay: `${delay}s` }}>
       <label className="px-4 py-2.5"><span className="block text-[11px] uppercase tracking-widest text-white/60">Check in</span><input type="date" className={f} value={stay.from} min={toInputDate(new Date())} onChange={e => setStay(s => ({ ...s, from: e.target.value, to: e.target.value >= s.to ? toInputDate(addDays(e.target.value, 1)) : s.to }))} /></label>
@@ -199,7 +199,7 @@ function QuickBook({ stay, setStay, onBook, delay }) {
 function SpinBadge({ onClick }) {
   const text = 'BOOK DIRECT · BEST RATE · NO BOOKING FEES · '
   return (
-    <button onClick={onClick} className="hidden lg:block absolute right-10 top-[26%] w-36 h-36 text-white group" aria-label="Book direct">
+    <button onClick={onClick} className="hidden lg:block absolute right-10 top-[max(26%,150px)] w-36 h-36 text-white group" aria-label="Book direct">
       <svg viewBox="0 0 100 100" className="st-spin w-full h-full">
         <defs><path id="st-circle" d="M50,50 m-38,0 a38,38 0 1,1 76,0 a38,38 0 1,1 -76,0" /></defs>
         <text fontSize="8.6" letterSpacing="1.6" fill="currentColor" fontFamily="Manrope" fontWeight="600"><textPath href="#st-circle">{text}</textPath></text>
