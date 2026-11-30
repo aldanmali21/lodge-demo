@@ -1,6 +1,7 @@
 // Content for each pitch website. One entry per lodge; the template reads everything from here.
 // "sample" is the fictional lodge used to review the template itself.
 import { REAL } from './lodges.real'
+import { REAL2 } from './lodges.real2'
 const P = '/site/'
 
 const ALL = {
@@ -82,6 +83,6 @@ const ALL = {
 
 // A single-lodge build (one Vercel project per lodge) sets VITE_ONLY_LODGE to that slug.
 const ONLY = import.meta.env.VITE_ONLY_LODGE
-const merged = { ...ALL, ...REAL }
+const merged = { ...ALL, ...REAL, ...REAL2 }
 export const LODGES = ONLY && merged[ONLY] ? { [ONLY]: merged[ONLY] } : merged
 export const ONLY_SLUG = ONLY && merged[ONLY] ? ONLY : null
