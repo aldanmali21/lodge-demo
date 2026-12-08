@@ -202,8 +202,8 @@ function LayeredHero({ L, y, stay, setStay, onBook }) {
           <div className="mt-5 md:mt-8 grid lg:grid-cols-[1fr_auto] gap-6 items-end">
             <p className="st-fade-up hidden sm:block max-w-xl text-white/85 text-base md:text-lg leading-relaxed" style={{ animationDelay: `${d0 + .5}s` }}>{L.intro}</p>
             <div className="st-fade-up flex items-center gap-2 text-white text-sm" style={{ animationDelay: `${d0 + .6}s` }}>
-              <span className="flex text-st-glow">{[0, 1, 2, 3, 4].map(k => <Star key={k} className="w-4 h-4 fill-current" />)}</span>
-              <span><strong>{L.rating}</strong> from {L.reviews} guest reviews</span>
+              {L.rating && <span className="flex text-st-glow">{[0, 1, 2, 3, 4].map(k => <Star key={k} className="w-4 h-4 fill-current" />)}</span>}
+              {L.rating ? <span><strong>{L.rating}</strong> from {L.reviews} guest reviews</span> : <span>{L.town}, Uganda</span>}
             </div>
           </div>
         </div>
@@ -242,8 +242,8 @@ function SlideHero({ L, y, stay, setStay, onBook }) {
         <div className="mt-5 md:mt-8 grid lg:grid-cols-[1fr_auto] gap-6 items-end">
           <p className="st-fade-up hidden sm:block max-w-xl text-white/85 text-base md:text-lg leading-relaxed" style={{ animationDelay: `${d0 + .5}s` }}>{L.intro}</p>
           <div className="st-fade-up flex items-center gap-2 text-white text-sm" style={{ animationDelay: `${d0 + .6}s` }}>
-            <span className="flex text-st-glow">{[0, 1, 2, 3, 4].map(k => <Star key={k} className="w-4 h-4 fill-current" />)}</span>
-            <span><strong>{L.rating}</strong> from {L.reviews} guest reviews</span>
+            {L.rating && <span className="flex text-st-glow">{[0, 1, 2, 3, 4].map(k => <Star key={k} className="w-4 h-4 fill-current" />)}</span>}
+            {L.rating ? <span><strong>{L.rating}</strong> from {L.reviews} guest reviews</span> : <span>{L.town}, Uganda</span>}
           </div>
         </div>
         <QuickBook stay={stay} setStay={setStay} onBook={onBook} delay={d0 + .75} />
@@ -430,7 +430,7 @@ const Wake = memo(function Wake({ L, onBook }) {
             <circle cx={60 + 54 * Math.cos(ang)} cy={60 - 54 * Math.sin(ang)} r="5" fill="rgb(var(--st-glow))" />
           </svg>
           <p className="serif text-4xl md:text-5xl tabular-nums mt-1" aria-live="off">{clock}<span className="text-base md:text-lg ml-1 text-white/70">am</span></p>
-          <p className="text-[11px] tracking-[.25em] uppercase text-white/60 mt-1">{L.short}, Entebbe</p>
+          <p className="text-[11px] tracking-[.25em] uppercase text-white/60 mt-1">{L.short}, {L.town || 'Entebbe'}</p>
         </div>
 
         <div className="absolute left-5 md:left-[max(20px,calc((100vw-80rem)/2+20px))] bottom-44 md:bottom-20 max-w-[78vw] md:max-w-2xl text-white">
@@ -512,7 +512,7 @@ function Direct({ L }) {
     [BadgePercent, 'Best price, always', 'No booking-site commission, so the price here is the lowest you will find.'],
     [Smartphone, 'Pay with Mobile Money', 'A 30% deposit by MTN MoMo or Airtel Money holds your room. Pay the rest on arrival.'],
     [ShieldCheck, 'Instant confirmation', 'Your room is reserved the moment you pay, with a booking reference on screen.'],
-    [Plane, 'We know Entebbe', 'Airport pick-ups, early breakfasts and late arrivals are part of the job.'],
+    [Plane, `We know ${L.town || 'Entebbe'}`, 'Airport pick-ups, early breakfasts and late arrivals are part of the job.'],
   ]
   return (
     <section className="bg-st-lake text-st-paper py-24 md:py-32 relative overflow-hidden">
@@ -556,10 +556,10 @@ function Experiences({ L, y, onBook }) {
     <section id="experiences" ref={outer} className="relative bg-st-ink text-st-paper" style={{ height: dims.dist + dims.vh }}>
       <div className="sticky top-0 h-[100svh] overflow-hidden flex flex-col justify-center">
         <p aria-hidden="true" className="serif italic font-light whitespace-nowrap absolute top-1/2 -translate-y-1/2 left-0 text-[38vh] leading-none text-st-paper/[.05] pointer-events-none select-none"
-          style={{ transform: `translate(${-p * 45}%, -50%)` }}>Entebbe · Lake Victoria · Entebbe</p>
+          style={{ transform: `translate(${-p * 45}%, -50%)` }}>{L.town || 'Entebbe'} · {L.marquee || 'Lake Victoria'} · {L.town || 'Entebbe'}</p>
         <div ref={track} className="relative flex items-center gap-5 md:gap-8 pl-5 md:pl-[max(20px,calc((100vw-80rem)/2+20px))] will-change-transform" style={{ transform: `translate3d(${-p * dims.dist}px,0,0)` }}>
           <div className="shrink-0 w-[78vw] sm:w-[400px] md:w-[440px] pr-4">
-            <p className="text-xs tracking-[.3em] uppercase text-st-glow font-semibold mb-5">Around Entebbe</p>
+            <p className="text-xs tracking-[.3em] uppercase text-st-glow font-semibold mb-5">Around {L.town || 'Entebbe'}</p>
             <h2 className="serif text-5xl md:text-7xl font-light leading-[.95]">Days worth <span className="italic text-st-glow">remembering</span></h2>
             <p className="text-st-paper/65 mt-6 leading-relaxed max-w-sm">Ask at the front desk and we will plan any of these with you. Ask us to arrange transport.</p>
           </div>

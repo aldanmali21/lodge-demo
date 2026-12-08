@@ -3,6 +3,7 @@
 import { REAL } from './lodges.real'
 import { REAL2 } from './lodges.real2'
 import { REAL3 } from './lodges.real3'
+import { REAL4 } from './lodges.real4'
 const P = '/site/'
 
 const ALL = {
@@ -84,6 +85,6 @@ const ALL = {
 
 // A single-lodge build (one Vercel project per lodge) sets VITE_ONLY_LODGE to that slug.
 const ONLY = import.meta.env.VITE_ONLY_LODGE
-const merged = { ...ALL, ...REAL, ...REAL2, ...REAL3 }
+const merged = { ...ALL, ...REAL, ...REAL2, ...REAL3, ...REAL4 }
 export const LODGES = ONLY && merged[ONLY] ? { [ONLY]: merged[ONLY] } : merged
 export const ONLY_SLUG = ONLY && merged[ONLY] ? ONLY : null
