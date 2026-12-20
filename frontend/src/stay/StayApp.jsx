@@ -5,6 +5,7 @@ import { RoomsIndex, RoomDetail, roomSlug } from './RoomsPages'
 import { ArrowRight, ArrowUpRight, BedDouble, Maximize2, Users, Star, MapPin, Phone, Mail, Plus, Minus, X, ChevronLeft, ChevronRight, Wifi, Coffee, Plane, ShieldCheck, Smartphone, BadgePercent, Clock, LayoutDashboard } from 'lucide-react'
 import { LODGES } from './lodges'
 import BookingDrawer from './BookingDrawer'
+import { CONNECTED } from './lodgely'
 import { ugx, toInputDate, addDays } from './util'
 import './stay.css'
 
@@ -123,8 +124,8 @@ function DemoRibbon({ L }) {
   return (
     <div className="relative z-50 bg-st-ink text-st-paper/80 text-[12px] md:text-[13px]">
       <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between gap-3">
-        <p className="truncate"><span className="text-st-glow font-semibold">Sample website</span> by Lodgely · demo payments only{L.placeholderPhotos ? ' · placeholder photos and prices' : ''}</p>
-        <Link to={`/dashboard?lodge=${L.slug}`} className="shrink-0 inline-flex items-center gap-1.5 text-st-paper hover:text-st-glow font-semibold"><LayoutDashboard className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Open the</span> booking system <ArrowUpRight className="w-3.5 h-3.5" /></Link>
+        <p className="truncate"><span className="text-st-glow font-semibold">Sample website</span> by Lodgely · {CONNECTED ? 'bookings go into a live Lodgely demo property' : 'demo payments only'}{L.placeholderPhotos ? ' · placeholder photos and prices' : ''}</p>
+        {!CONNECTED && <Link to={`/dashboard?lodge=${L.slug}`} className="shrink-0 inline-flex items-center gap-1.5 text-st-paper hover:text-st-glow font-semibold"><LayoutDashboard className="w-3.5 h-3.5" /> <span className="hidden sm:inline">Open the</span> booking system <ArrowUpRight className="w-3.5 h-3.5" /></Link>}
       </div>
     </div>
   )
@@ -731,7 +732,7 @@ function Footer({ L }) {
         <div className="mt-10 grid md:grid-cols-3 gap-8 text-sm text-st-ink/70">
           <div><p className="font-semibold text-st-ink mb-2">{L.name}</p><p>{L.place}</p><Link to={`/stay/${L.slug}/contact`} className="st-link w-fit mt-2 inline-flex items-center gap-1.5 text-st-ink font-semibold">Contact us <ArrowUpRight className="w-3.5 h-3.5" /></Link></div>
           <div className="flex flex-col gap-1.5"><a className="st-link w-fit" href={`tel:${L.phone.replace(/\s/g, '')}`}>{L.phone}</a>{L.email && <a className="st-link w-fit" href={`mailto:${L.email}`}>{L.email}</a>}<span className="flex items-center gap-4 mt-2"><Wifi className="w-4 h-4" /><Coffee className="w-4 h-4" /><Plane className="w-4 h-4" /></span></div>
-          <div><p>Check-in from {L.checkIn} · Check-out by {L.checkOut}</p><Link to={`/dashboard?lodge=${L.slug}`} className="st-link w-fit mt-2 inline-flex items-center gap-1.5 text-st-ink font-semibold">Staff: open the booking system <ArrowUpRight className="w-3.5 h-3.5" /></Link></div>
+          <div><p>Check-in from {L.checkIn} · Check-out by {L.checkOut}</p>{!CONNECTED && <Link to={`/dashboard?lodge=${L.slug}`} className="st-link w-fit mt-2 inline-flex items-center gap-1.5 text-st-ink font-semibold">Staff: open the booking system <ArrowUpRight className="w-3.5 h-3.5" /></Link>}</div>
         </div>
         <p className="mt-12 pt-6 border-t border-st-ink/10 text-xs text-st-ink/50 leading-relaxed">
           This is a sample website prepared by Lodgely to show what a direct-booking site could look like. It is not an official website of {L.name}. Payments are simulated and no money is charged.{L.placeholderPhotos ? ' Photos are placeholders.' : ''}

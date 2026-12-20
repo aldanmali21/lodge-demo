@@ -1,3 +1,4 @@
+import { CONNECTED } from './lodgely'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Phone, Mail, MapPin, Clock, Navigation, Check, Loader2, LayoutDashboard } from 'lucide-react'
@@ -100,7 +101,7 @@ function EnquiryForm({ L, wa }) {
         <a href={wa(`Hello ${L.name}, this is ${d.name}. ${summary()}. ${d.message}`)} target="_blank" rel="noreferrer" className="px-6 py-3 rounded-full bg-[#25d366] text-white font-semibold flex items-center gap-2"><WhatsIcon className="w-5 h-5" />Also send on WhatsApp</a>
         <button onClick={() => { setD(empty); setState('idle') }} className="px-6 py-3 rounded-full border border-st-ink/20 font-semibold">Send another</button>
       </div>
-      <Link to={`/dashboard?lodge=${L.slug}`} className="mt-8 inline-flex items-center gap-1.5 text-sm text-st-ink/60 hover:text-st-ink"><LayoutDashboard className="w-4 h-4" />Demo: see this enquiry in the booking system</Link>
+      {!CONNECTED && <Link to={`/dashboard?lodge=${L.slug}`} className="mt-8 inline-flex items-center gap-1.5 text-sm text-st-ink/60 hover:text-st-ink"><LayoutDashboard className="w-4 h-4" />Demo: see this enquiry in the booking system</Link>}
     </div>
   )
 

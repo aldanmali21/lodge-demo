@@ -3,13 +3,14 @@ import { Link } from 'react-router-dom'
 import { X, ArrowRight, ArrowLeft, Check, Lock, Smartphone, CreditCard, ShieldCheck, Minus, Plus, BedDouble, Users, LayoutDashboard, CalendarDays, Loader2 } from 'lucide-react'
 import api from '../lib/api'
 import { ugx, toInputDate, addDays, nightsBetween, fmtDate, stamp, UGX_RATE } from './util'
+import { CONNECTED, slugify, lodgelyAvailability, lodgelyBook } from './lodgely'
 
 const METHODS = [
   { id: 'MTN Mobile Money', label: 'MTN MoMo', icon: Smartphone, bg: '#ffcb05', ink: '#111', mobile: true, ussd: 'MTN MoMo' },
   { id: 'Airtel Money', label: 'Airtel Money', icon: Smartphone, bg: '#e4002b', ink: '#fff', mobile: true, ussd: 'Airtel Money' },
   { id: 'Visa Card', label: 'Visa / Mastercard', icon: CreditCard, bg: '#1a1f71', ink: '#fff', mobile: false },
 ]
-const STEPS = ['Stay', 'Details', 'Payment']
+const STEPS = ['Stay', 'Details', CONNECTED ? 'Confirm' : 'Payment']
 const inp = 'w-full px-4 py-3.5 rounded-2xl border border-st-ink/15 bg-white outline-none focus:border-st-lake focus:ring-4 focus:ring-st-lake/10 transition text-[15px]'
 const lab = 'block text-[11px] font-semibold uppercase tracking-widest text-st-ink/55 mb-1.5'
 
@@ -39,6 +40,12 @@ export default function BookingDrawer({ L, open, preset, stay, setStay, onClose 
   useEffect(() => {
     if (!open || nights < 1) return
     setAvail(null)
+    if (CONNECTED) {
+      lodgelyAvailability(stay.from, stay.to)
+        .then(c => { const m = {}; L.rooms.forEach(r => { m[r.type] = c[slugify(r.type)] || 0 }); setAvail(m) })
+        .catch(() => setAvail({}))
+      return
+    }
     api.get('/rooms/available', { params: { from: stamp(stay.from, 14), to: stamp(stay.to, 10) } })
       .then(r => { const c = {}; r.data.forEach(x => { c[x.type] = (c[x.type] || 0) + 1 }); setAvail(c) })
       .catch(() => setAvail({}))
@@ -68,6 +75,18 @@ export default function BookingDrawer({ L, open, preset, stay, setStay, onClose 
   function sample() {
     setD({ name: 'Grace Namukasa', email: 'grace.namukasa@example.com', phone: '0772 123 456', requests: 'Airport pick-up, landing 9:40 pm' })
     setPayPhone('0772 123 456'); setCard({ number: '4242 4242 4242 4242', exp: '12/28', cvc: '123' })
+  }
+
+  // Connected to a real Lodgely property: the request becomes a pending booking there, paid at the property.
+  async function reserve() {
+    setErr(''); setStep(3); setPhase(0)
+    try {
+      const j = await lodgelyBook({ slug: slugify(type), from: stay.from, to: stay.to, guests: stay.guests, name: d.name.trim(), phone: d.phone.trim(), email: d.email.trim(), requests: d.requests })
+      setResult({ reference: j.booking_ref, room: { type: room.type, number: '' }, paid: 0, lodgely: true }); setStep(4)
+    } catch (e) {
+      setStep(2)
+      setErr(e.status === 409 ? 'Sorry, that room was just taken for those dates. Please choose other dates or a different room.' : e.status === 429 ? 'Too many requests. Please try again in a little while.' : 'We could not send your request. Please check your details and try again.')
+    }
   }
 
   async function pay() {
@@ -100,7 +119,7 @@ export default function BookingDrawer({ L, open, preset, stay, setStay, onClose 
         <div className="px-6 pt-6 pb-4 flex items-center justify-between border-b border-st-ink/10">
           <div>
             <p className="text-[11px] uppercase tracking-[.25em] text-st-accent font-semibold">{L.name}</p>
-            <p className="serif text-2xl mt-0.5">{step === 4 ? 'You’re booked' : step === 3 ? 'Processing payment' : 'Book your stay'}</p>
+            <p className="serif text-2xl mt-0.5">{step === 4 ? (CONNECTED ? 'Request received' : 'You’re booked') : step === 3 ? (CONNECTED ? 'Sending request' : 'Processing payment') : 'Book your stay'}</p>
           </div>
           {step !== 3 && <button onClick={onClose} className="w-11 h-11 rounded-full border border-st-ink/15 grid place-items-center hover:bg-st-ink hover:text-st-paper transition" aria-label="Close"><X className="w-5 h-5" /></button>}
         </div>
@@ -165,7 +184,19 @@ export default function BookingDrawer({ L, open, preset, stay, setStay, onClose 
             </div>
           )}
 
-          {step === 2 && (
+          {step === 2 && CONNECTED && (
+            <div key="s2c" className="st-step space-y-5">
+              <div className="rounded-3xl bg-white border border-st-ink/10 p-5 space-y-2 text-sm">
+                <p className="serif text-xl">{room?.type}</p>
+                <p className="flex justify-between"><span className="text-st-ink/60">{fmtDate(stay.from)} to {fmtDate(stay.to)}</span><span>{nights} night{nights !== 1 ? 's' : ''}</span></p>
+                <p className="flex justify-between"><span className="text-st-ink/60">{stay.guests} guest{stay.guests > 1 ? 's' : ''}</span><span>{d.name}</span></p>
+                <p className="flex justify-between font-semibold pt-2 border-t border-st-ink/10"><span>Total (taxes included)</span><span>{ugx(total)}</span></p>
+              </div>
+              <p className="text-sm text-st-ink/70 leading-relaxed">Send your request and the apartment is held for you. You pay at the property when you arrive, so nothing is charged online. The team confirms by phone or email.</p>
+            </div>
+          )}
+
+          {step === 2 && !CONNECTED && (
             <div key="s2" className="st-step space-y-6">
               <div className="grid grid-cols-2 gap-3">
                 {[[30, '30% deposit', 'Rest on arrival'], [100, 'Pay in full', 'Nothing to pay later']].map(([v, a, b]) => (
@@ -199,7 +230,8 @@ export default function BookingDrawer({ L, open, preset, stay, setStay, onClose 
             </div>
           )}
 
-          {step === 3 && <Paying L={L} method={method} phone={payPhone} due={due} phase={phase} pin={pin} />}
+          {step === 3 && CONNECTED && <div className="st-step flex flex-col items-center text-center pt-16"><Loader2 className="w-10 h-10 text-st-accent animate-spin" /><p className="serif text-2xl mt-5">Sending your request</p><p className="text-sm text-st-ink/55 mt-1">Holding your apartment…</p></div>}
+          {step === 3 && !CONNECTED && <Paying L={L} method={method} phone={payPhone} due={due} phase={phase} pin={pin} />}
           {step === 4 && result && <Done L={L} result={result} d={d} stay={stay} nights={nights} total={total} pct={pct} method={method} onClose={onClose} />}
 
           {err && <p className="mt-5 text-sm text-red-800 bg-red-50 border border-red-100 rounded-xl px-4 py-3 st-step">{err}</p>}
@@ -217,9 +249,11 @@ export default function BookingDrawer({ L, open, preset, stay, setStay, onClose 
               {step > 0 && <button onClick={() => { setErr(''); setStep(step - 1) }} className="w-14 h-14 shrink-0 rounded-full border border-st-ink/15 grid place-items-center" aria-label="Back"><ArrowLeft className="w-5 h-5" /></button>}
               {step < 2
                 ? <button onClick={next} className="st-btn flex-1 h-14 rounded-full bg-st-accent text-white font-semibold flex items-center justify-center gap-2">Continue <ArrowRight className="w-4 h-4" /></button>
-                : <button onClick={pay} className="st-btn flex-1 h-14 rounded-full bg-st-accent text-white font-semibold flex items-center justify-center gap-2"><Lock className="w-4 h-4" />Pay {ugx(due)}</button>}
+                : CONNECTED
+                  ? <button onClick={reserve} className="st-btn flex-1 h-14 rounded-full bg-st-accent text-white font-semibold flex items-center justify-center gap-2"><Check className="w-4 h-4" />Send booking request</button>
+                  : <button onClick={pay} className="st-btn flex-1 h-14 rounded-full bg-st-accent text-white font-semibold flex items-center justify-center gap-2"><Lock className="w-4 h-4" />Pay {ugx(due)}</button>}
             </div>
-            <p className="text-[11px] text-st-ink/45 mt-3 flex items-center justify-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Prices include taxes · Demo checkout, no money is charged</p>
+            <p className="text-[11px] text-st-ink/45 mt-3 flex items-center justify-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />{CONNECTED ? 'Prices include taxes · Pay at the property, nothing is charged online' : 'Prices include taxes · Demo checkout, no money is charged'}</p>
           </div>
         )}
       </aside>
@@ -275,7 +309,7 @@ function Done({ L, result, d, stay, nights, total, pct, method, onClose }) {
       <div className="st-step text-center">
         <div className="w-16 h-16 mx-auto rounded-full bg-emerald-600 text-white grid place-items-center shadow-lg"><Check className="w-8 h-8" /></div>
         <p className="serif text-3xl mt-4">Thank you, {d.name.split(' ')[0]}!</p>
-        <p className="text-st-ink/65 mt-1 text-sm">Your room is reserved. A confirmation is on its way to {d.email}.</p>
+        <p className="text-st-ink/65 mt-1 text-sm">{result.lodgely ? 'Your request is with the team and your apartment is held. They will confirm by phone or email.' : `Your room is reserved. A confirmation is on its way to ${d.email}.`}</p>
       </div>
       <div className="st-step st-ticket mt-6 bg-white rounded-3xl shadow-xl overflow-hidden" style={{ animationDelay: '.15s' }}>
         <div className="px-6 pt-5 pb-4 bg-st-ink text-st-paper flex items-center justify-between">
@@ -291,17 +325,19 @@ function Done({ L, result, d, stay, nights, total, pct, method, onClose }) {
         <div className="mx-6 border-t-2 border-dashed border-st-ink/15" />
         <div className="px-6 py-4 space-y-1.5 text-sm">
           <p className="flex justify-between"><span className="text-st-ink/60">Total (taxes included)</span><span>{ugx(total)}</span></p>
-          <p className="flex justify-between font-semibold text-emerald-700"><span>Paid now · {method.label}</span><span>{ugx(paid)}</span></p>
-          {pct < 100 && <p className="flex justify-between"><span className="text-st-ink/60">Balance on arrival</span><span>{ugx(total - paid)}</span></p>}
+          {result.lodgely
+            ? <p className="flex justify-between font-semibold"><span>To pay at the property</span><span>{ugx(total)}</span></p>
+            : <><p className="flex justify-between font-semibold text-emerald-700"><span>Paid now · {method.label}</span><span>{ugx(paid)}</span></p>
+          {pct < 100 && <p className="flex justify-between"><span className="text-st-ink/60">Balance on arrival</span><span>{ugx(total - paid)}</span></p>}</>}
         </div>
       </div>
       <div className="st-step mt-6 space-y-3" style={{ animationDelay: '.3s' }}>
-        <Link to={`/dashboard?lodge=${L.slug}`} className="st-btn w-full h-14 rounded-full bg-st-ink text-st-paper font-semibold flex items-center justify-center gap-2"><LayoutDashboard className="w-4 h-4" />See this booking in the lodge system</Link>
+        {!result.lodgely && <Link to={`/dashboard?lodge=${L.slug}`} className="st-btn w-full h-14 rounded-full bg-st-ink text-st-paper font-semibold flex items-center justify-center gap-2"><LayoutDashboard className="w-4 h-4" />See this booking in the lodge system</Link>}
         <div className="grid grid-cols-2 gap-3">
           <a href={wa} target="_blank" rel="noreferrer" className="h-12 rounded-full bg-[#25d366] text-white font-semibold text-sm grid place-items-center">Send to WhatsApp</a>
           <button onClick={onClose} className="h-12 rounded-full border border-st-ink/15 font-semibold text-sm">Done</button>
         </div>
-        <p className="text-[11px] text-st-ink/45 text-center">Demo payment of {ugx(result.paid * UGX_RATE)} recorded. No money was charged.</p>
+        <p className="text-[11px] text-st-ink/45 text-center">{result.lodgely ? 'Sample website: this request now sits in the demo property’s Lodgely system. Nothing was charged.' : `Demo payment of ${ugx(result.paid * UGX_RATE)} recorded. No money was charged.`}</p>
       </div>
     </div>
   )
