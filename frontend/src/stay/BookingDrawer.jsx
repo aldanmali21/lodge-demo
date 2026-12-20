@@ -317,7 +317,7 @@ function Done({ L, result, d, stay, nights, total, pct, method, onClose }) {
           <p className="serif text-3xl text-st-glow">{L.monogram}</p>
         </div>
         <div className="px-6 py-4 grid grid-cols-2 gap-y-3 text-sm">
-          <div><p className="text-st-ink/50 text-xs">Room</p><p className="font-semibold">{result.room.type} · {result.room.number}</p></div>
+          <div><p className="text-st-ink/50 text-xs">Room</p><p className="font-semibold">{result.room.type}{result.room.number ? ` · ${result.room.number}` : ''}</p></div>
           <div><p className="text-st-ink/50 text-xs">Guests</p><p className="font-semibold">{stay.guests} · {nights} night{nights > 1 ? 's' : ''}</p></div>
           <div><p className="text-st-ink/50 text-xs">Check in</p><p className="font-semibold">{fmtDate(stay.from)}, {L.checkIn}</p></div>
           <div><p className="text-st-ink/50 text-xs">Check out</p><p className="font-semibold">{fmtDate(stay.to)}, {L.checkOut}</p></div>
