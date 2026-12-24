@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Rooms list prototype</title>
+<style>
+@font-face{font-family:Outfit;font-weight:400;src:url(outfit1.ttf)}
+@font-face{font-family:Outfit;font-weight:500;src:url(outfit2.ttf)}
+@font-face{font-family:Outfit;font-weight:600;src:url(outfit3.ttf)}
+@font-face{font-family:Outfit;font-weight:700;src:url(outfit4.ttf)}
+:root{--bg:#F6F1E6;--surface:#FFFDF8;--line:#E4DCCB;--ink:#1D2B28;--mute:#69756f;--heading:#1F4742;--green:#1F4742;--on:#fff;--sand:#F6F1E6;
+--avail-bg:#E3EDEA;--avail:#1F4742;--arr-bg:#F6E1CC;--arr:#5a3210;--occ-bg:#DCEAF3;--occ:#1F5E78;--res-bg:#F3E7C0;--res:#6B5200;--off-bg:#ECE9E1;--off:#63696a}
+.dark{--bg:#0F2623;--surface:#16332E;--line:#2A4A44;--ink:#E9E4D6;--mute:#A3B1AD;--heading:#F6F1E6;--green:#E5A06B;--on:#1F4742;--sand:#0F2623;
+--avail-bg:#1B3A34;--avail:#BFE0D5;--arr-bg:#3B2C1E;--arr:#F0C9A4;--occ-bg:#17323F;--occ:#9CCBE3;--res-bg:#3A3318;--res:#F0DC8A;--off-bg:#2A3835;--off:#C4CCC9}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.35 Outfit,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;padding:10px 16px}
+.round{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center}
+.me{background:#1F4742;color:#fff;font-weight:600}
+.sp{flex:1}
+main{max-width:1000px;margin:0 auto;padding:16px 16px 60px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:26px;font-weight:600;color:var(--heading);letter-spacing:-.5px}
+.sum{color:var(--mute);font-size:14px}
+.pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;align-items:center}
+.pills::-webkit-scrollbar{display:none}
+.cap{font-size:12px;font-weight:600;color:var(--mute);width:38px;flex:none}
+.pill{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 14px;font-size:14px;font-weight:600}
+.pill.on{background:var(--green);border-color:var(--green);color:var(--on)}
+.field{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px}
+select.field{width:auto;align-self:flex-start;font-weight:600;font-size:14px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.cols{display:none}
+.group{padding:8px 16px;background:var(--sand);border-top:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"name price" "name status" "guest guest";column-gap:12px;row-gap:4px;padding:14px 16px;border-top:1px solid var(--line);cursor:pointer}
+.row:first-of-type{border-top:0}
+.name{grid-area:name;min-width:0;align-self:center}
+.name b{display:block;font-size:18px;font-weight:600;color:var(--heading);overflow-wrap:anywhere}
+.name span{display:block;font-size:13px;color:var(--mute)}
+.price{grid-area:price;justify-self:end;font-weight:600;white-space:nowrap}
+.status{grid-area:status;justify-self:end}
+.chip{display:inline-block;border-radius:99px;padding:2px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.available{background:var(--avail-bg);color:var(--avail)}
+.arriving{background:var(--arr-bg);color:var(--arr)}
+.occupied{background:var(--occ-bg);color:var(--occ)}
+.reserved{background:var(--res-bg);color:var(--res)}
+.coming_soon{background:var(--arr-bg);color:var(--arr)}
+.inactive{background:var(--off-bg);color:var(--off)}
+.guest{grid-area:guest;display:flex;align-items:center;gap:10px;text-align:left;width:100%;margin-top:6px;border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.guest svg{flex:none;color:var(--mute)}
+.guest div{flex:1;min-width:0}
+.guest b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.guest span{display:block;font-size:12.5px;color:var(--mute)}
+.off .name,.off .price{opacity:.55}
+.empty{padding:32px;text-align:center;color:var(--mute)}
+.note{font-size:12px;color:var(--mute);text-align:center}
+dialog{border:0;padding:0;width:100%;max-width:520px;margin:auto auto 0;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);max-height:85vh}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.sheet{padding:20px;display:flex;flex-direction:column;gap:14px}
+.sheet h2{font-size:21px;color:var(--heading)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.facts span{display:block;font-size:12px;color:var(--mute)}
+.facts b{font-weight:600}
+.big{border-radius:12px;padding:12px;font-weight:600;text-align:center;border:1px solid var(--line)}
+.big.main{background:var(--green);border-color:var(--green);color:var(--on)}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+@media(min-width:860px){
+ dialog{margin:auto;border-radius:24px}
+ .cols,.row{grid-template-columns:minmax(0,1.2fr) 130px minmax(0,1.6fr) 130px;column-gap:16px}
+ .cols{display:grid;padding:9px 16px;background:var(--sand);border-bottom:1px solid var(--line);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+ .cols span:last-child{text-align:right}
+ .row{grid-template-areas:"name status guest price";align-items:center;min-height:76px}
+ .status{justify-self:start}
+ .guest{margin:0}
+}
+</style>
+</head>
+<body>
+<header>
+ <span class="round">☰</span><span class="sp"></span>
+ <button class="round" id="theme" aria-label="Light or dark">☾</button><span class="round">🔔</span><span class="round me">K</span>
+</header>
+<main>
+ <div><h1>Rooms and rates</h1><p class="sum" id="sum"></p></div>
+ <input class="field" id="q" placeholder="Search room name, type or beds">
+ <div class="pills" id="show"></div>
+ <div class="pills" id="types"></div>
+ <select class="field" id="sort"><option value="name">Sort: Name</option><option value="type">Sort: Room type</option><option value="price_asc">Sort: Price, low to high</option><option value="price_desc">Sort: Price, high to low</option></select>
+ <div class="list" id="list"></div>
+ <p class="note">Prototype with made-up guests. Nothing here is saved.</p>
+</main>
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+<script>
+const R=(name,type,beds,sleeps,price,setting,stay)=>({name,type,beds,sleeps,price,setting,stay});
+const stay=(kind,guest,from,to,nights,note)=>({kind,guest,from,to,nights,note});
+const rooms=[
+ R("Equator","Standard Single","1 double",2,80000,"active",stay("occupied","Josephine Nakato Ssemwanga-Byaruhanga","23 Dec","27 Dec",4)),
+ R("Kasubi","Executive","1 double",2,150000,"coming_soon"),
+ R("Kidepo","Deluxe","1 King",2,180000,"coming_soon"),
+ R("Ndere","Standard Single","1 double",2,80000,"inactive"),
+ R("Ngamba","Budget Single","1 single",1,50000,"active"),
+ R("Nile","Deluxe","1 King",2,100000,"active",stay("arriving","Patricia Agnes Namutebi","25 Dec","27 Dec",2,"not confirmed yet")),
+ R("Rwenzori","Deluxe","1 King",2,180000,"inactive"),
+ R("Semuliki","Executive","1 double",2,90000,"coming_soon"),
+ R("Bunyonyi","Executive","1 double",2,150000,"active",stay("reserved","Daniel Okello","28 Dec","30 Dec",2)),
+ R("Mabira","Deluxe","1 King",2,120000,"active")
+];
+const LABEL={available:"Available",arriving:"Arriving today",occupied:"Occupied",reserved:"Reserved",coming_soon:"Coming soon",inactive:"Inactive"};
+const FILTERS=["all","available","occupied","reserved","arriving","coming_soon","inactive"];
+const stateOf=r=>r.setting!=="active"?r.setting:r.stay?r.stay.kind:"available";
+const ugx=n=>"UGX "+n.toLocaleString("en-UG");
+const $=id=>document.getElementById(id);
+let show="all",type="all";
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const PERSON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>';
+function pills(box,cap,items,cur,pick){box.replaceChildren(el("span","cap",cap),...items.map(([k,l])=>{const b=el("button","pill"+(k===cur?" on":""),l);b.onclick=()=>pick(k);return b}))}
+function row(r){
+ const s=stateOf(r),d=el("div","row"+(r.setting==="active"?"":" off"));
+ const n=el("div","name");n.append(el("b",null,r.name),el("span",null,`${r.type} · ${r.beds} · sleeps ${r.sleeps}`));
+ const st=el("div","status");st.append(el("span","chip "+s,LABEL[s]));
+ d.append(n,el("div","price",ugx(r.price)),st);
+ if(r.setting==="active"&&r.stay){
+  const g=el("button","guest");g.innerHTML=PERSON;const t=el("div");
+  t.append(el("b",null,r.stay.guest),el("span",null,[`${r.stay.from.split(" ")[0]} to ${r.stay.to}`,`${r.stay.nights} nights`,r.stay.note].filter(Boolean).join(" · ")));
+  g.append(t,el("span",null,"›"));g.onclick=e=>{e.stopPropagation();openBooking(r)};d.append(g);
+ }
+ d.onclick=()=>openRoom(r);return d;
+}
+function draw(){
+ const live=rooms.filter(r=>r.setting==="active"),n=k=>k==="all"?rooms.length:rooms.filter(r=>stateOf(r)===k).length;
+ $("sum").textContent=`${rooms.length} rooms · ${live.length} active · ${n("occupied")} occupied · ${n("available")} available`;
+ pills($("show"),"Show",FILTERS.map(k=>[k,`${k==="all"?"All":LABEL[k]} (${n(k)})`]),show,k=>{show=k;draw()});
+ pills($("types"),"Type",["all",...new Set(rooms.map(r=>r.type))].map(t=>[t,t==="all"?"All":t]),type,k=>{type=k;draw()});
+ const q=$("q").value.trim().toLowerCase(),m=$("sort").value;
+ const by={name:()=>0,type:(a,b)=>a.type.localeCompare(b.type),price_asc:(a,b)=>a.price-b.price,price_desc:(a,b)=>b.price-a.price}[m];
+ const list=rooms.filter(r=>(show==="all"||stateOf(r)===show)&&(type==="all"||r.type===type)&&`${r.name} ${r.type} ${r.beds}`.toLowerCase().includes(q)).sort((a,b)=>by(a,b)||a.name.localeCompare(b.name));
+ const sell=list.filter(r=>r.setting==="active"),off=list.filter(r=>r.setting!=="active");
+ const head=el("div","cols");["Room","Status","Guest","Price a night"].forEach(h=>head.append(el("span",null,h)));
+ const box=$("list");box.replaceChildren(head,...sell.map(row));
+ if(off.length)box.append(el("div","group","Not for sale"),...off.map(row));
+ if(!list.length)box.append(el("p","empty","No rooms match."));
+}
+function sheet(...kids){const c=el("button","big","Close");c.onclick=()=>$("dlg").close();$("sheet").replaceChildren(...kids,c);if(!$("dlg").open)$("dlg").showModal()}
+function facts(items){const f=el("div","facts");items.forEach(([l,v])=>{const d=el("div");d.append(el("span",null,l),el("b",null,v));f.append(d)});return f}
+function openBooking(r){
+ const s=r.stay;
+ sheet(el("h2",null,s.guest),el("p","sum",`Booking for ${r.name} · ${LABEL[s.kind]}`),facts([["Arrives",s.from],["Leaves",s.to],["Nights",String(s.nights)],["Total",ugx(r.price*s.nights)]]),el("p","sum","In the real app this opens the booking itself."));
+}
+function openRoom(r){
+ const w=el("div");w.append(el("p","sum","Status"));const p=el("div","wrap");
+ ["active","coming_soon","inactive"].forEach(k=>{const b=el("button","pill"+(r.setting===k?" on":""),k==="active"?"Active":LABEL[k]);b.onclick=()=>{r.setting=k;draw();openRoom(r)};p.append(b)});w.append(p);
+ const edit=el("button","big main","Edit room");
+ sheet(el("h2",null,r.name),el("p","sum",r.type),facts([["Price a night",ugx(r.price)],["Beds",r.beds],["Sleeps",String(r.sleeps)],["Today",LABEL[stateOf(r)]]]),w,edit);
+}
+$("q").oninput=draw;$("sort").onchange=draw;
+$("theme").onclick=()=>document.documentElement.classList.toggle("dark");
+$("dlg").onclick=e=>{if(e.target===$("dlg"))$("dlg").close()};
+draw();
+</script>
+</body>
+</html>
