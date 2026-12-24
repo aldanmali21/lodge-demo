@@ -1,0 +1,165 @@
+<!doctype html>
+<!-- PROTOTYPE, throwaway. Question: how should the swipe buttons that replace the dropdowns look? Three variants: ?variant=a|b|c, pages: ?page=finance|rooms|stock|staff|housekeeping|form. Sample data only. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Lodgely swipe buttons prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b2d2a;--moss:#1F4742;--soft:#e5ece8;--sand:#F6F1E6;--line:#e2dacb;--surface:#fffdf8;--ochre:#9e5a27;--ochre-soft:#f8e6d4;--red:#8F2A21}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Outfit,system-ui,sans-serif;background:var(--sand);color:var(--ink);-webkit-tap-highlight-color:transparent}
+main{max-width:430px;margin:0 auto;padding:16px 16px 150px;display:flex;flex-direction:column;gap:12px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1{font-size:26px;font-weight:600;color:var(--moss);letter-spacing:-.5px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats .card{padding:10px}.stats small{display:block;font-size:11px;color:#6d7a76}.stats b{font-size:12px;color:var(--moss)}
+.search{background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:11px 16px;font-size:14px;color:#8a938f}
+.cap{font-size:12px;font-weight:600;color:#6d7a76;margin:0 0 6px 2px}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.row::-webkit-scrollbar{display:none}
+.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.pill{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;color:#4c5b57;white-space:nowrap}
+.pill.on{background:var(--moss);border-color:var(--moss);color:#fff}
+.wrap .pill{padding:7px 12px;font-size:13px}
+.track{position:relative;height:4px;border-radius:2px;background:#d9ded6;margin-top:6px}
+.track i{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--moss)}
+.tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px;margin-bottom:8px}
+.tab{flex:1;min-width:0;border-radius:10px;padding:6px 4px;text-align:center}
+.tab small{display:block;font-size:11px;color:#6d7a76}
+.tab b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab.on{background:var(--soft);box-shadow:inset 0 0 0 1.5px var(--moss)}
+.toggle{align-self:flex-start;border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600}
+.toggle.on{background:var(--ochre-soft);border-color:var(--ochre);color:var(--ochre)}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.item{display:flex;justify-content:space-between;gap:12px;padding:12px 14px;border-top:1px solid var(--line);font-size:14px}
+.item:first-child{border-top:0}.item b{color:var(--moss);font-weight:600}.item small{display:block;font-size:12px;color:#6d7a76}
+.right{text-align:right;flex:none;font-weight:600}
+.empty{padding:28px;text-align:center;color:#6d7a76;font-size:14px}
+select{font:inherit;font-weight:600;color:var(--moss);border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:9px 14px}
+label{display:block;font-size:14px;font-weight:600;color:var(--moss);margin-bottom:6px}
+.field{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 12px;font-size:14px;color:#8a938f;width:100%}
+.save{background:var(--moss);color:#fff;border-radius:12px;padding:13px;font-weight:600}
+.more{font-size:12px;font-weight:600;color:var(--moss);margin-top:8px}
+.proto{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));background:#111;color:#fff;border-radius:18px;padding:8px;width:min(330px,calc(100% - 24px));box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:9}
+.proto div{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.proto div+div{border-top:1px solid #333;margin-top:6px;padding-top:6px}
+.proto button{color:#fff;font-size:22px;width:44px;height:30px}
+.proto span{font-size:13px;font-weight:600;text-align:center;flex:1}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav class="proto">
+  <div><button data-v="-1" aria-label="Previous design">‹</button><span id="vname"></span><button data-v="1" aria-label="Next design">›</button></div>
+  <div><button data-p="-1" aria-label="Previous page">‹</button><span id="pname"></span><button data-p="1" aria-label="Next page">›</button></div>
+</nav>
+<script>
+const variants = { a: "A · A row for each filter", b: "B · One row, pick the filter", c: "C · All buttons showing" };
+const pages = { finance: "Finance", rooms: "Rooms", stock: "Stock", staff: "Staff", housekeeping: "Housekeeping", form: "Add transaction" };
+const q = new URLSearchParams(location.search);
+let variant = variants[q.get("variant")] ? q.get("variant") : "a";
+let page = pages[q.get("page")] ? q.get("page") : "finance";
+const pick = {}; const tabOf = {}; let low = false, sort = "Name", more = false;
+const methods = ["All methods", "Cash", "Mobile Money", "Card", "Bank", "Pesapal"];
+const cats = ["Room sales", "Restaurant", "Fuel", "Salaries", "Utilities", "Supplies", "Repairs", "Transport"];
+const ugx = (n) => "UGX " + n.toLocaleString("en-UG");
+const get = (k, list) => (list.includes(pick[k]) ? pick[k] : list[0]);
+const all = (first, rest) => [first, ...rest];
+
+const tx = [["Sipi, 2 nights", "Room sales", "Income", "Mobile Money", 296000], ["Lunch, table 3", "Restaurant", "Income", "Cash", 68000], ["Diesel for the generator", "Fuel", "Expenses", "Cash", 120000], ["December wages", "Salaries", "Expenses", "Bank", 1450000], ["UMEME token", "Utilities", "Expenses", "Mobile Money", 200000], ["Nile, 3 nights", "Room sales", "Income", "Card", 444000], ["Soap and tissue", "Supplies", "Expenses", "Cash", 85000], ["Pump repair", "Repairs", "Expenses", "Mobile Money", 150000], ["Airport pickup", "Transport", "Income", "Pesapal", 90000]];
+const rooms = [["Bunyonyi", "Deluxe", "Available", 148000], ["Elgon", "Deluxe", "Occupied", 148000], ["Kidepo", "Suite", "Occupied", 220000], ["Mabira", "Standard", "Reserved", 110000], ["Nile", "Deluxe", "Arriving today", 148000], ["Sipi", "Suite", "Available", 220000], ["Ssese", "Standard", "Coming soon", 110000], ["Kazinga", "Standard", "Inactive", 110000]];
+const stock = [["Bell Lager", "Bar", 48, 24], ["Waragi", "Bar", 3, 6], ["Rice (kg)", "Kitchen", 40, 15], ["Cooking oil (l)", "Kitchen", 4, 10], ["Toilet paper", "Housekeeping", 60, 30], ["Bar soap", "Housekeeping", 12, 20]];
+const staff = [["Grace Namatovu", "Manager", "Active"], ["Peter Okello", "Front desk", "Active"], ["Sarah Kamau", "Housekeeper", "Active"], ["Joel Ssali", "Front desk", "Invited"], ["Alice Nankya", "Housekeeper", "Switched off"]];
+const hk = [["Bunyonyi", "Clean"], ["Elgon", "Dirty"], ["Kidepo", "Being cleaned"], ["Mabira", "Clean"], ["Nile", "Dirty"], ["Sipi", "Clean"]];
+
+// A filter: key, name, options [value, label].
+const F = (key, name, options, count) => ({ key, name, options: options.map((o) => [o, count ? `${o} (${count(o)})` : o]), value: get(key, options) });
+const pill = (f) => ([v, l]) => `<button class="pill ${f.value === v ? "on" : ""}" data-k="${f.key}" data-val="${v}">${l}</button>`;
+const swipe = (f) => `<div class="row" data-row="${f.key}">${f.options.map(pill(f)).join("")}</div><div class="track" data-track="${f.key}" hidden><i></i></div>`;
+function filters(list) {
+  if (variant === "a") return list.map((f) => `<div>${list.length > 1 ? `<p class="cap">${f.name}</p>` : ""}${swipe(f)}</div>`).join("");
+  if (variant === "c") return list.map((f) => `<div>${list.length > 1 ? `<p class="cap">${f.name}</p>` : ""}<div class="wrap">${f.options.map(pill(f)).join("")}</div></div>`).join("");
+  if (list.length === 1) return `<div>${swipe(list[0])}</div>`;
+  const cur = list.find((f) => f.key === tabOf[page]) || list[0];
+  return `<div><div class="tabs">${list.map((f) => `<button class="tab ${f === cur ? "on" : ""}" data-tab="${f.key}"><small>${f.name}</small><b>${f.value}</b></button>`).join("")}</div>${swipe(cur)}</div>`;
+}
+const items = (rows) => `<div class="list">${rows.join("") || '<p class="empty">Nothing here.</p>'}</div>`;
+const item = (title, sub, right, style = "") => `<div class="item"><span><b>${title}</b><small>${sub}</small></span><span class="right" style="${style}">${right}</span></div>`;
+
+const views = {
+  finance() {
+    const type = F("type", "Type", ["All", "Income", "Expenses"]), by = F("by", "Paid by", methods), cat = F("cat", "Category", all("All", cats));
+    const rows = tx.filter((t) => (type.value === "All" || t[2] === type.value) && (by.value === methods[0] || t[3] === by.value) && (cat.value === "All" || t[1] === cat.value));
+    const sum = (k) => rows.filter((t) => t[2] === k).reduce((a, t) => a + t[4], 0);
+    return `<h1>Finance</h1><div class="stats">${[["Money in", sum("Income")], ["Money out", sum("Expenses")], ["Profit", sum("Income") - sum("Expenses")]].map(([l, v]) => `<div class="card"><small>${l}</small><b>${ugx(v)}</b></div>`).join("")}</div><div class="search">Search name, category or amount</div>${filters([type, by, cat])}${items(rows.map((t) => item(t[0], `${t[1]} · ${t[3]}`, (t[2] === "Income" ? "+" : "−") + ugx(t[4]), `color:${t[2] === "Income" ? "var(--moss)" : "var(--red)"}`)))}`;
+  },
+  rooms() {
+    const show = F("show", "Show", ["All", "Available", "Occupied", "Reserved", "Arriving today", "Coming soon", "Inactive"], (o) => (o === "All" ? rooms.length : rooms.filter((r) => r[2] === o).length));
+    const type = F("rtype", "Type", ["All", "Deluxe", "Suite", "Standard"]);
+    const rows = rooms.filter((r) => (show.value === "All" || r[2] === show.value) && (type.value === "All" || r[1] === type.value))
+      .sort((a, b) => (sort === "Price: low to high" ? a[3] - b[3] : sort === "Price: high to low" ? b[3] - a[3] : sort === "Room type" ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])));
+    return `<h1>Rooms and rates</h1><div class="search">Search room number, type or beds</div>${filters([show, type])}<div>Sort <select id="sort">${["Name", "Room type", "Price: low to high", "Price: high to low"].map((s) => `<option ${s === sort ? "selected" : ""}>${s}</option>`).join("")}</select></div>${items(rows.map((r) => item(r[0], `${r[1]} · ${r[2]}`, ugx(r[3]))))}`;
+  },
+  stock() {
+    const dept = F("dept", "Department", ["All", "Bar", "Kitchen", "Housekeeping"], (o) => (o === "All" ? stock.length : stock.filter((s) => s[1] === o).length));
+    const rows = stock.filter((s) => (dept.value === "All" || s[1] === dept.value) && (!low || s[2] <= s[3]));
+    return `<h1>Stock</h1><div class="search">Search by name, supplier or department</div>${filters([dept])}<button class="toggle ${low ? "on" : ""}" data-low>${low ? "✓ " : ""}To reorder (${stock.filter((s) => s[2] <= s[3]).length})</button>${items(rows.map((s) => item(s[0], `${s[1]} · reorder at ${s[3]}`, s[2], s[2] <= s[3] ? "color:var(--ochre)" : "")))}`;
+  },
+  staff() {
+    const st = F("st", "Status", ["All", "Active", "Invited", "Switched off"]), role = F("role", "Role", ["All", "Manager", "Front desk", "Housekeeper"]);
+    const rows = staff.filter((s) => (st.value === "All" || s[2] === st.value) && (role.value === "All" || s[1] === role.value));
+    return `<h1>Staff and roles</h1><div class="search">Search name, email, phone or role</div>${filters([st, role])}${items(rows.map((s) => item(s[0], s[1], s[2])))}`;
+  },
+  housekeeping() {
+    const f = F("hk", "Show", ["All", "Dirty", "Being cleaned", "Clean"], (o) => (o === "All" ? hk.length : hk.filter((r) => r[1] === o).length));
+    return `<h1>Housekeeping</h1><div class="search">Search room number or type</div>${filters([f])}${items(hk.filter((r) => f.value === "All" || r[1] === f.value).map((r) => item(r[0], "Deluxe", r[1])))}`;
+  },
+  form() {
+    const cat = F("fcat", "Category", [...cats.slice(2), "+ New category"]), paid = F("fpaid", "Paid with", ["Cash", "Mobile Money", "Card", "Bank"]);
+    const field = (f) => variant === "c" || (variant === "b" && more)
+      ? `<div class="wrap">${f.options.map(pill(f)).join("")}</div>` + (variant === "b" && f.key === "fcat" ? `<button class="more" data-more>Show less</button>` : "")
+      : swipe(f) + (variant === "b" && f.key === "fcat" ? `<button class="more" data-more>See all ${f.options.length}</button>` : "");
+    return `<h1>Add transaction</h1><div><label>Transaction name</label><div class="field">For example: Diesel for the generator</div></div><div><label>Category</label>${field(cat)}</div><div><label>Amount (UGX)</label><div class="field">0</div></div><div><label>Paid with</label>${field(paid)}</div><button class="save">Save</button>`;
+  },
+};
+
+const scroll = {};
+function tracks() {
+  document.querySelectorAll("[data-row]").forEach((el) => {
+    const bar = document.querySelector(`[data-track="${el.dataset.row}"]`);
+    const update = () => { const max = el.scrollWidth - el.clientWidth; bar.hidden = max <= 2; if (max > 2) { const w = (el.clientWidth / el.scrollWidth) * 100; bar.firstElementChild.style.width = w + "%"; bar.firstElementChild.style.left = (el.scrollLeft / max) * (100 - w) + "%"; } };
+    el.scrollLeft = scroll[el.dataset.row] || 0;
+    el.addEventListener("scroll", () => { scroll[el.dataset.row] = el.scrollLeft; update(); }, { passive: true });
+    update();
+  });
+}
+function render() {
+  document.getElementById("app").innerHTML = views[page]();
+  document.getElementById("vname").textContent = variants[variant];
+  document.getElementById("pname").textContent = "Page: " + pages[page];
+  try { history.replaceState(null, "", `?variant=${variant}&page=${page}`); } catch {}
+  tracks();
+}
+const step = (obj, cur, d) => { const k = Object.keys(obj); return k[(k.indexOf(cur) + Number(d) + k.length) % k.length]; };
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset;
+  if (d.v) variant = step(variants, variant, d.v);
+  else if (d.p) { page = step(pages, page, d.p); scrollTo(0, 0); }
+  else if (d.k) pick[d.k] = d.val;
+  else if (d.tab) tabOf[page] = d.tab;
+  else if ("low" in d) low = !low;
+  else if ("more" in d) more = !more;
+  else return;
+  render();
+});
+document.addEventListener("change", (e) => { if (e.target.id === "sort") { sort = e.target.value; render(); } });
+render();
+if (document.fonts) document.fonts.ready.then(tracks);
+</script>
+</body>
+</html>
